@@ -23,7 +23,7 @@ const SITE_DATA = {
    */
   supabase: {
     url: "https://cxvkqpqyjlucdzwfwlwr.supabase.co",
-    anonKey: "sb_publishable_3ZqzXT679HOMoksFXH1ObA_hNYvDi9y"
+    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4dmtxcHF5amx1Y2R6d2Z3bHdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MzQ4ODEsImV4cCI6MjExMzUxMDg4MX0.LClMFpqoCuubBi608QQJM6CMXmfWSVsnXaxVydVmEQQ"
   },
 
   categories: [
