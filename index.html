@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الحفناوى | منتجات عصرية منتقاة لحياة أذكى</title>
+  <meta
+    name="description"
+    content="متجر الحفناوى الإلكتروني لعرض المنتجات العصرية: إلكترونيات ذكية، إكسسوارات المكتب، ومقتنيات المنزل العصري بتصاميم راقية وجودة عالية."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header / Navbar -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#home" class="brand-logo" data-route="home" aria-label="العودة إلى الرئيسية">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="8" />
+            <path d="M12 4v4M12 16v4M4 12h4M16 12h4" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span id="brandNameHeader">الحفناوى</span>
+      </a>
+
+      <nav class="main-nav" aria-label="التنقل الرئيسي">
+        <a href="#home" class="nav-link active" data-route="home">الرئيسية</a>
+        <a href="#products" class="nav-link" data-route="products">المنتجات</a>
+        <a href="#contact" class="nav-link" data-route="contact">تواصل معنا</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="searchToggleBtn" type="button" aria-label="البحث عن منتج">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="themeToggleBtn" type="button" aria-label="تبديل المظهر">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke-linecap="round" />
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="cartToggleBtn" type="button" aria-label="قائمة الطلبات">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" stroke-linejoin="round" />
+            <path d="M3 6h18M16 10a4 4 0 0 1-8 0" stroke-linecap="round" />
+          </svg>
+          <span class="badge-count hidden" id="cartCountBadge">0</span>
+        </button>
+
+        <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="القائمة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Nav -->
+  <div class="mobile-nav" id="mobileNav" aria-label="قائمة الجوال">
+    <a href="#home" class="nav-link active" data-route="home">الرئيسية</a>
+    <a href="#products" class="nav-link" data-route="products">المنتجات</a>
+    <a href="#contact" class="nav-link" data-route="contact">تواصل معنا</a>
+  </div>
+
+  <!-- Main Content -->
+  <main id="appMain">
+    <!-- ==================== VIEW 1: HOME ==================== -->
+    <section class="page-view active" id="view-home" data-view="home">
+      <!-- Hero -->
+      <div class="hero">
+        <div class="container hero-grid">
+          <div class="hero-content">
+            <div class="hero-pill">
+              <span class="hero-pill-dot"></span>
+              مجموعة 2026 الجديدة متوفرة الآن
+            </div>
+            <h1 class="hero-title">
+              تصاميم <span class="accent-word">عصرية</span> تضيف هدوءاً وأناقة إلى تفاصيل يومك
+            </h1>
+            <p class="hero-desc">
+              اكتشف مجموعتنا المنتقاة بعناية من الإلكترونيات الذكية، إكسسوارات المكتب، ومقتنيات المنزل العصري التي تجمع بين البساطة الراقية والأداء العملي المتقن.
+            </p>
+            <div class="hero-actions">
+              <a href="#products" class="btn btn-primary" data-route="products">
+                <span>تصفح المنتجات</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+              <a href="#contact" class="btn btn-outline" data-route="contact">تواصل معنا</a>
+            </div>
+            <div class="hero-stats">
+              <div>
+                <div class="stat-value">+1,800</div>
+                <div class="stat-label">عميل سعيد</div>
+              </div>
+              <div>
+                <div class="stat-value">4.9/5</div>
+                <div class="stat-label">متوسط التقييمات</div>
+              </div>
+              <div>
+                <div class="stat-value">سنتان</div>
+                <div class="stat-label">ضمان على الإلكترونيات</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-media">
+            <div class="hero-image-frame">
+              <img src="assets/hero.jpg" alt="مجموعة منتجات الحفناوى العصرية على طاولة رخامية دافئة" />
+            </div>
+            <div class="hero-float-card">
+              <div class="float-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m12 3 2.5 5.2L20 9l-4 3.9.9 5.6L12 15.8l-4.9 2.7.9-5.6L4 9l5.5-.8Z" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div>
+                <div class="float-title">جودة منتقاة بعناية</div>
+                <div class="float-sub">شحن سريع لجميع المدن</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <div class="section section-alt">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">الأقسام</div>
+              <h2 class="section-title">تسوّق حسب الفئة</h2>
+              <p class="section-subtitle">اختر القسم الذي يناسب أسلوب حياتك ومساحتك اليومية.</p>
+            </div>
+            <a href="#products" class="btn btn-secondary btn-sm" data-route="products">عرض الكل</a>
+          </div>
+          <div class="categories-grid" id="homeCategoriesGrid"></div>
+        </div>
+      </div>
+
+      <!-- Featured Products -->
+      <div class="section">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">مختارات الحفناوى</div>
+              <h2 class="section-title">أبرز المنتجات</h2>
+              <p class="section-subtitle">القطع الأكثر طلباً وإعجاباً لدى عملائنا بتصاميمها الهادئة وعملية استخدامها.</p>
+            </div>
+            <a href="#products" class="btn btn-outline btn-sm" data-route="products">استعراض كل المنتجات</a>
+          </div>
+          <div class="products-grid" id="featuredProductsGrid"></div>
+        </div>
+      </div>
+
+      <!-- Brand Story / Split -->
+      <div class="section section-alt">
+        <div class="container story-split">
+          <div class="story-image reveal">
+            <img src="assets/lamp.jpg" alt="تفاصيل تصميم مصباح مكتب شعاع" />
+          </div>
+          <div class="reveal">
+            <div class="section-kicker">قصتنا وفلسفتنا</div>
+            <h2 class="section-title">نؤمن بأن التفاصيل البسيطة تصنع فرقاً حقيقياً</h2>
+            <p class="section-subtitle">
+              في الحفناوى، نختار كل منتج وفق معايير دقيقة تجمع بين متانة الخامات، راحة الاستخدام، والتصميم الزمني الهادئ الذي لا يفقد رونقه مع مرور الوقت.
+            </p>
+            <ul class="story-list">
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>خامات مستدامة مختارة بعناية وجودة تصنيع عالية</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>تغليف فاخر وجاهز لتقديمه كهدية راقية</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>دعم مباشر واستشارة سريعة قبل وبعد الطلب</span>
+              </li>
+            </ul>
+            <a href="#products" class="btn btn-primary" data-route="products">اكتشف المجموعة الكاملة</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Value Propositions -->
+      <div class="section">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">المزايا</div>
+              <h2 class="section-title">لماذا يختارنا العملاء؟</h2>
+            </div>
+          </div>
+          <div class="features-grid">
+            <article class="feature-card reveal">
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <h3>ضمان أصلي لمدة عامين</h3>
+              <p>نوفر ضماناً حقيقياً على جودة الخامات والأداء مع استبدال مرن وسريع لضمان راحة بالك.</p>
+            </article>
+            <article class="feature-card reveal">
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 17h14M6 17V7a2 2 0 0 1 2-2h6l4 4v8" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="8" cy="17" r="2" />
+                  <circle cx="16" cy="17" r="2" />
+                </svg>
+              </div>
+              <h3>شحن سريع وآمن</h3>
+              <p>تغليف محكم يحمي منتجاتك أثناء النقل وتوصيل سريع خلال أيام عمل قليلة إلى باب منزلك.</p>
+            </article>
+            <article class="feature-card reveal">
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <h3>تواصل ودعم مباشر</h3>
+              <p>فريقنا متاح لمساعدتك في اختيار المنتج الأنسب أو تجهيز طلبات الشركات والهدايا الخاصة.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <!-- Testimonials -->
+      <div class="section section-alt">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">آراء العملاء</div>
+              <h2 class="section-title">تجارب حقيقية مع منتجاتنا</h2>
+            </div>
+          </div>
+          <div class="testimonials-grid" id="testimonialsGrid"></div>
+        </div>
+      </div>
+
+      <!-- CTA Banner -->
+      <div class="section">
+        <div class="container">
+          <div class="cta-banner reveal">
+            <div>
+              <h2>هل لديك استفسار عن منتج أو ترغب بطلب خاص؟</h2>
+              <p>تواصل معنا الآن وسيساعدك فريقنا خلال وقت قياسي بتفاصيل الأسعار والتوفر وخيارات التغليف.</p>
+            </div>
+            <a href="#contact" class="btn btn-accent" data-route="contact">ابدأ المحادثة الآن</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PRODUCTS ==================== -->
+    <section class="page-view" id="view-products" data-view="products">
+      <div class="page-hero">
+        <div class="container">
+          <div class="section-kicker">المتجر والكتالوج</div>
+          <h1>قائمة المنتجات</h1>
+          <p>تصفّح جميع منتجاتنا العصرية، وقم بالتصفية حسب الفئة أو البحث بالاسم للوصول السريع لما تبحث عنه.</p>
+        </div>
+      </div>
+
+      <div class="section section-sm">
+        <div class="container">
+          <!-- Filter Toolbar -->
+          <div class="filter-toolbar">
+            <div class="filter-pills" id="categoryFilterPills" role="tablist" aria-label="تصفية حسب الفئة"></div>
+
+            <div class="filter-controls">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+                </svg>
+                <input
+                  type="search"
+                  id="productSearchInput"
+                  placeholder="ابحث عن منتج..."
+                  aria-label="ابحث عن منتج"
+                />
+              </div>
+
+              <select class="sort-select" id="productSortSelect" aria-label="ترتيب المنتجات">
+                <option value="featured">الأكثر تميزاً</option>
+                <option value="price-asc">السعر: من الأقل إلى الأعلى</option>
+                <option value="price-desc">السعر: من الأعلى إلى الأقل</option>
+                <option value="rating">الأعلى تقييماً</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="results-bar">
+            <span id="productsCountLabel">عرض 8 منتجات</span>
+            <button type="button" id="resetFiltersBtn" class="inquiry-summary-clear" style="display:none">
+              إعادة ضبط الفلاتر
+            </button>
+          </div>
+
+          <div class="products-grid products-grid-3" id="allProductsGrid"></div>
+
+          <div class="empty-state" id="productsEmptyState" style="display:none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5M8 11h6" stroke-linecap="round" />
+            </svg>
+            <h3>لم نعثر على منتجات مطابقة</h3>
+            <p>جرّب تعديل كلمة البحث أو اختيار فئة أخرى لاستعراض بقية المنتجات.</p>
+            <button type="button" class="btn btn-primary btn-sm" id="emptyResetBtn">عرض جميع المنتجات</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CONTACT ==================== -->
+    <section class="page-view" id="view-contact" data-view="contact">
+      <div class="page-hero">
+        <div class="container">
+          <div class="section-kicker">نحن هنا لمساعدتك</div>
+          <h1>تواصل معنا</h1>
+          <p>يسعدنا استقبال استفساراتك حول المنتجات، طلبات الجملة، أو التعاون التجاري. نرد عادة خلال ساعتين في أوقات العمل.</p>
+        </div>
+      </div>
+
+      <div class="section section-sm">
+        <div class="container contact-grid">
+          <!-- Contact Form -->
+          <div class="contact-card">
+            <h2>أرسل لنا رسالة</h2>
+            <p>املأ النموذج أدناه وسيقوم فريقنا بالتواصل معك في أقرب وقت ممكن.</p>
+
+            <div class="inquiry-summary-box hidden" id="inquirySummaryBox">
+              <div class="inquiry-summary-head">
+                <span id="inquirySummaryTitle">المنتجات المرفقة بالاستفسار</span>
+                <button type="button" class="inquiry-summary-clear" id="clearInquiryAttachmentBtn">إزالة</button>
+              </div>
+              <div id="inquirySummaryContent"></div>
+            </div>
+
+            <form id="contactForm" novalidate>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="contactName">الاسم الكامل *</label>
+                  <input type="text" id="contactName" class="form-control" placeholder="مثال: محمد العبدالله" required />
+                  <span class="field-error" id="errorName"></span>
+                </div>
+                <div class="form-group">
+                  <label for="contactPhone">رقم الجوال</label>
+                  <input type="tel" id="contactPhone" class="form-control" placeholder="05X XXX XXXX" />
+                  <span class="field-error" id="errorPhone"></span>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="contactEmail">البريد الإلكتروني *</label>
+                  <input type="email" id="contactEmail" class="form-control" placeholder="name@example.com" required />
+                  <span class="field-error" id="errorEmail"></span>
+                </div>
+                <div class="form-group">
+                  <label for="contactSubject">نوع الاستفسار</label>
+                  <select id="contactSubject" class="form-control">
+                    <option value="استفسار عن منتج">استفسار عن منتج</option>
+                    <option value="طلب شراء / كميات">طلب شراء / كميات</option>
+                    <option value="تعاون وشراكات">تعاون وشراكات</option>
+                    <option value="دعم ما بعد البيع">دعم ما بعد البيع</option>
+                    <option value="أخرى">أخرى</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="contactMessage">رسالتك *</label>
+                <textarea
+                  id="contactMessage"
+                  class="form-control"
+                  placeholder="اكتب تفاصيل استفسارك أو المنتجات التي ترغب في السؤال عنها..."
+                  required
+                ></textarea>
+                <span class="field-error" id="errorMessage"></span>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block">
+                <span>إرسال الرسالة</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </form>
+
+            <div class="form-success" id="contactSuccess">
+              <div class="form-success-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <h3>تم استلام رسالتك بنجاح!</h3>
+              <p style="color: var(--ink-soft); margin: 10px 0 22px;">
+                شكراً لتواصلك معنا. سيراجع فريقنا طلبك ويرد عليك عبر البريد الإلكتروني أو الهاتف في أقرب وقت.
+              </p>
+              <button type="button" class="btn btn-outline btn-sm" id="sendAnotherBtn">إرسال رسالة أخرى</button>
+            </div>
+          </div>
+
+          <!-- Contact Info Stack -->
+          <div class="info-stack">
+            <div class="info-item">
+              <div class="info-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div>
+                <h3>البريد الإلكتروني</h3>
+                <a href="mailto:mohamed2902007@gmail.com" id="infoEmail">mohamed2902007@gmail.com</a>
+              </div>
+            </div>
+
+            <div class="info-item">
+              <div class="info-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                </svg>
+              </div>
+              <div>
+                <h3>الهاتف والواتساب</h3>
+                <a href="tel:01129231778" id="infoPhone">01129231778</a>
+              </div>
+            </div>
+
+            <div class="map-card">
+              <div class="map-pin">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </div>
+              <h3 style="margin-bottom:6px">موقعنا</h3>
+              <p style="color:var(--ink-soft); font-size:0.9rem; margin-bottom:16px" id="infoAddress">
+                مصر، الجيزة
+              </p>
+              <a
+                href="https://wa.me/201129231778"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-secondary btn-sm"
+                id="whatsappDirectLink"
+              >
+                تواصل سريع عبر واتساب
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ Section -->
+      <div class="section section-alt">
+        <div class="container">
+          <div class="section-head" style="justify-content:center; text-align:center;">
+            <div>
+              <div class="section-kicker" style="justify-content:center;">إجابات سريعة</div>
+              <h2 class="section-title">الأسئلة الشائعة</h2>
+            </div>
+          </div>
+          <div class="faq-list" id="faqList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="#home" class="brand-logo" data-route="home">
+            <span class="brand-mark">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="8" />
+                <path d="M12 4v4M12 16v4M4 12h4M16 12h4" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span id="brandNameFooter">الحفناوى</span>
+          </a>
+          <p id="footerDescription"></p>
+          <div class="social-links">
+            <a href="#" class="social-link" aria-label="إنستغرام">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="2" width="20" height="20" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="إكس">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 4l16 16M20 4 4 20" stroke-linecap="round" />
+              </svg>
+            </a>
+            <a href="mailto:mohamed2902007@gmail.com" class="social-link" aria-label="البريد الإلكتروني">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="m22 7-10 6L2 7" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>روابط سريعة</h4>
+          <ul class="footer-links">
+            <li><a href="#home" data-route="home">الرئيسية</a></li>
+            <li><a href="#products" data-route="products">المنتجات</a></li>
+            <li><a href="#contact" data-route="contact">تواصل معنا</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>الأقسام</h4>
+          <ul class="footer-links" id="footerCategoriesLinks"></ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>النشرة البريدية</h4>
+          <p style="font-size:0.88rem; color:var(--ink-soft)">اشترك لتصلك أخبار المنتجات الجديدة والعروض الحصرية.</p>
+          <form class="newsletter-form" id="newsletterForm">
+            <input type="email" id="newsletterEmail" placeholder="بريدك الإلكتروني" required />
+            <button type="submit" class="btn btn-primary btn-sm">اشتراك</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span id="footerYear">2026</span> <span id="footerBrandCopy">الحفناوى</span>. جميع الحقوق محفوظة.</span>
+        <span>مصمم بعناية لعرض منتجاتك بأفضل صورة.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Backdrop -->
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- Product Detail Modal -->
+  <div class="product-modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button type="button" class="modal-close" id="modalCloseBtn" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+      </svg>
+    </button>
+    <div id="productModalContent"></div>
+  </div>
+
+  <!-- Inquiry / Cart Drawer -->
+  <aside class="drawer" id="cartDrawer" aria-label="قائمة الطلبات والاستفسارات">
+    <div class="drawer-header">
+      <h3>قائمة الطلبات</h3>
+      <button type="button" class="icon-btn" id="drawerCloseBtn" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="cartDrawerBody"></div>
+    <div class="drawer-footer" id="cartDrawerFooter" style="display:none">
+      <div class="drawer-total">
+        <span>الإجمالي التقديري</span>
+        <span id="cartTotalValue">0 ر.س</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="proceedInquiryBtn">
+        <span>إرسال طلب الاستفسار</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm btn-block" id="clearCartBtn">إفراغ القائمة</button>
+    </div>
+  </aside>
+
+  <!-- Global Search Modal -->
+  <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="بحث سريع">
+    <div class="search-box" style="width:100%">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+      </svg>
+      <input type="search" id="globalSearchInput" placeholder="ابحث عن سماعة، مصباح، ساعة..." />
+    </div>
+    <div class="search-results-list" id="globalSearchResults"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Scroll Top -->
+  <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="العودة للأعلى">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </button>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
