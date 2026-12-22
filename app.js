@@ -1280,12 +1280,55 @@
 
   // --- Newsletter ---
   function initNewsletter() {
-    document.getElementById("newsletterForm").addEventListener("submit", (e) => {
+    document.getElementById("newsletterForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("newsletterEmail");
-      if (!input.value.trim()) return;
-      input.value = "";
-      showToast("شكراً لاشتراكك في نشرتنا البريدية!");
+      const btn = e.target.querySelector("button[type='submit']");
+      const email = input.value.trim().toLowerCase();
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast("يرجى إدخال بريد إلكتروني صحيح");
+        return;
+      }
+
+      if (!isSupabaseConfigured()) {
+        showToast("تعذّر الاشتراك حالياً، حاول لاحقاً");
+        return;
+      }
+
+      btn.disabled = true;
+      const oldText = btn.textContent;
+      btn.textContent = "جاري الاشتراك...";
+
+      try {
+        const res = await fetch(`${getSupabaseUrl()}/rest/v1/subscribers`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SITE_DATA.supabase.anonKey.trim(),
+            Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({ email })
+        });
+
+        if (res.status === 409) {
+          input.value = "";
+          showToast("أنت مشترك في النشرة البريدية بالفعل!");
+          return;
+        }
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        input.value = "";
+        showToast("تم اشتراكك بنجاح! سنُعلمك فور توفر منتجات جديدة");
+      } catch (err) {
+        console.warn("Newsletter error:", err);
+        showToast("حدث خطأ أثناء الاشتراك، يرجى المحاولة مرة أخرى");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
     });
   }
 
