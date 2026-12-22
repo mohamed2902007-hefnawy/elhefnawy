@@ -684,10 +684,41 @@
 
       if (!valid) return;
 
+      const subject = document.getElementById("contactSubject").value;
+      const lines = [
+        `مرحباً، لدي رسالة من موقع ${SITE_DATA.brand.name}:`,
+        `• الاسم: ${name.value.trim()}`,
+        `• البريد الإلكتروني: ${email.value.trim()}`
+      ];
+
+      if (phone.value.trim()) {
+        lines.push(`• رقم الجوال: ${phone.value.trim()}`);
+      }
+
+      lines.push(`• نوع الاستفسار: ${subject}`);
+      lines.push("");
+      lines.push(`الرسالة:`);
+      lines.push(message.value.trim());
+
+      if (state.inquiryAttached && state.cart.length > 0) {
+        lines.push("");
+        lines.push("المنتجات المرفقة:");
+        state.cart.forEach((item) => {
+          const colorPart = item.color ? ` (${item.color})` : "";
+          lines.push(`- ${item.name}${colorPart} × ${item.qty} = ${formatPrice(item.price * item.qty)}`);
+        });
+        const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+        lines.push(`الإجمالي التقديري: ${formatPrice(total)}`);
+      }
+
+      const whatsappUrl = `https://wa.me/${SITE_DATA.brand.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
+      document.getElementById("whatsappRetryLink").href = whatsappUrl;
+      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+
       form.style.display = "none";
       document.getElementById("inquirySummaryBox").classList.add("hidden");
       success.classList.add("visible");
-      showToast("تم إرسال رسالتك بنجاح");
+      showToast("تم تجهيز رسالتك وفتح واتساب");
 
       if (state.inquiryAttached) {
         state.inquiryAttached = false;
