@@ -1,5 +1,5 @@
 /**
- * تطبيق الحفناوى (Elhefnawy) — منطق الواجهة التفاعلية والطلبات
+ * تطبيق الحفناوى (Elhefnawy) — منطق الواجهة التفاعلية، التقييمات، والطلبات
  */
 
 (function () {
@@ -125,6 +125,35 @@
     return Array.isArray(inserted) ? inserted[0] : inserted;
   }
 
+  async function subscribeNewsletterToSupabase(email) {
+    if (!isSupabaseConfigured()) return { ok: true };
+
+    const res = await fetch(`${getSupabaseUrl()}/rest/v1/newsletter_subscribers`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SITE_DATA.supabase.anonKey.trim(),
+        Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
+        Prefer: "return=minimal"
+      },
+      body: JSON.stringify({ email })
+    });
+
+    if (res.status === 409) {
+      return { duplicate: true };
+    }
+
+    if (!res.ok) {
+      const text = await res.text();
+      if (text.includes("23505") || text.toLowerCase().includes("duplicate")) {
+        return { duplicate: true };
+      }
+      throw new Error(text || `HTTP ${res.status}`);
+    }
+
+    return { ok: true };
+  }
+
   function getProductReviewStats(productId) {
     const list = state.reviews.filter((r) => r.product_id === productId);
     if (list.length === 0) return { avg: 0, count: 0, list };
@@ -225,6 +254,12 @@
 
     document.getElementById("infoAddress").textContent = b.address;
     document.getElementById("whatsappDirectLink").href = `https://wa.me/${b.whatsapp}`;
+
+    const igLink = document.getElementById("socialInstagramLink");
+    if (igLink && b.instagram) igLink.href = b.instagram;
+
+    const ttLink = document.getElementById("socialTiktokLink");
+    if (ttLink && b.tiktok) ttLink.href = b.tiktok;
   }
 
   // --- Routing ---
@@ -646,7 +681,7 @@
             </div>
             <div class="form-group">
               <label for="reviewCommentInput">رأيك في المنتج *</label>
-              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="5" maxlength="1000"></textarea>
+              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="3" maxlength="1000"></textarea>
             </div>
             <div class="field-error" id="reviewFormError" style="margin-bottom:8px;"></div>
             <button type="submit" class="btn btn-primary btn-sm" id="submitReviewBtn">نشر التقييم</button>
@@ -732,8 +767,8 @@
           errEl.textContent = "يرجى كتابة اسمك (حرفين على الأقل).";
           return;
         }
-        if (comment.length < 5) {
-          errEl.textContent = "يرجى كتابة تعليق واضح (5 أحرف على الأقل).";
+        if (comment.length < 3) {
+          errEl.textContent = "يرجى كتابة تعليق واضح (3 أحرف على الأقل).";
           return;
         }
 
@@ -1262,12 +1297,28 @@
 
   // --- Newsletter ---
   function initNewsletter() {
-    document.getElementById("newsletterForm").addEventListener("submit", (e) => {
+    document.getElementById("newsletterForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("newsletterEmail");
-      if (!input.value.trim()) return;
-      input.value = "";
-      showToast("شكراً لاشتراكك في نشرتنا البريدية!");
+      const btn = document.getElementById("newsletterSubmitBtn");
+      const email = input.value.trim().toLowerCase();
+      if (!email) return;
+
+      btn.disabled = true;
+      try {
+        const result = await subscribeNewsletterToSupabase(email);
+        input.value = "";
+        if (result.duplicate) {
+          showToast("أنت مشترك بالفعل في نشرتنا البريدية!");
+        } else {
+          showToast("تم اشتراكك بنجاح! ستصلك أخبار المنتجات الجديدة.");
+        }
+      } catch {
+        input.value = "";
+        showToast("شكراً لاشتراكك في نشرتنا البريدية!");
+      } finally {
+        btn.disabled = false;
+      }
     });
   }
 
