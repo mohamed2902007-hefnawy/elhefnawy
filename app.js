@@ -111,7 +111,7 @@
         "Content-Type": "application/json",
         apikey: SITE_DATA.supabase.anonKey.trim(),
         Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
-        Prefer: "return=representation"
+        Prefer: "return=minimal"
       },
       body: JSON.stringify(orderPayload)
     });
@@ -121,8 +121,7 @@
       throw new Error(msg || `HTTP ${res.status}`);
     }
 
-    const inserted = await res.json();
-    return Array.isArray(inserted) ? inserted[0] : inserted;
+    return true;
   }
 
   function getProductReviewStats(productId) {
@@ -1045,9 +1044,12 @@
       submitBtn.disabled = true;
       submitBtn.textContent = "جاري تسجيل الطلب...";
 
-      let savedOrder = null;
+      // رقم الطلب يتولّد هنا لأن الزائر غير مسموح له بقراءة جدول الطلبات
+      const orderCode = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase();
+
       try {
-        savedOrder = await submitOrderToSupabase({
+        await submitOrderToSupabase({
+          order_code: orderCode,
           customer_name: nameInput.value.trim(),
           customer_phone: cleanPhone,
           governorate,
@@ -1064,7 +1066,7 @@
         console.warn("Could not save order to Supabase, continuing to WhatsApp:", err);
       }
 
-      const orderNumberLine = savedOrder && savedOrder.id ? `رقم الطلب: #${savedOrder.id}` : "طلب جديد من الموقع";
+      const orderNumberLine = `رقم الطلب: #${orderCode}`;
       const waLines = [
         `طلب جديد من متجر ${SITE_DATA.brand.name} 🛍️`,
         orderNumberLine,
@@ -1097,7 +1099,7 @@
       const whatsappUrl = `https://wa.me/${SITE_DATA.brand.whatsapp}?text=${encodeURIComponent(waLines.join("\n"))}`;
 
       const orderIdText = document.getElementById("checkoutOrderIdText");
-      orderIdText.textContent = savedOrder && savedOrder.id ? `رقم طلبك المرجعي: #${savedOrder.id}` : "";
+      orderIdText.textContent = `رقم طلبك المرجعي: #${orderCode}`;
 
       document.getElementById("checkoutWhatsappRetryLink").href = whatsappUrl;
       window.open(whatsappUrl, "_blank", "noopener,noreferrer");
