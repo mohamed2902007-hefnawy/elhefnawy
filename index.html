@@ -132,8 +132,8 @@
                 </svg>
               </div>
               <div>
-                <div class="float-title">جودة منتقاة بعناية</div>
-                <div class="float-sub">شحن سريع لجميع المدن</div>
+                <div class="float-title">الدفع كاش عند الاستلام</div>
+                <div class="float-sub">شحن سريع لجميع المحافظات</div>
               </div>
             </div>
           </div>
@@ -193,7 +193,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                   <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                <span>تغليف فاخر وجاهز لتقديمه كهدية راقية</span>
+                <span>دفع آمن كاش عند الاستلام بعد معاينة شحنتك</span>
               </li>
               <li>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -234,8 +234,8 @@
                   <circle cx="16" cy="17" r="2" />
                 </svg>
               </div>
-              <h3>شحن سريع وآمن</h3>
-              <p>تغليف محكم يحمي منتجاتك أثناء النقل وتوصيل سريع خلال أيام عمل قليلة إلى باب منزلك.</p>
+              <h3>شحن سريع ودفع عند الاستلام</h3>
+              <p>تغليف محكم يحمي منتجاتك وتوصيل سريع لجميع المحافظات مع الدفع كاش لمندوب الشحن.</p>
             </article>
             <article class="feature-card reveal">
               <div class="feature-icon">
@@ -318,7 +318,7 @@
           </div>
 
           <div class="results-bar">
-            <span id="productsCountLabel">عرض 8 منتجات</span>
+            <span id="productsCountLabel">عرض 5 منتجات</span>
             <button type="button" id="resetFiltersBtn" class="inquiry-summary-clear" style="display:none">
               إعادة ضبط الفلاتر
             </button>
@@ -368,12 +368,12 @@
               <div class="form-grid">
                 <div class="form-group">
                   <label for="contactName">الاسم الكامل *</label>
-                  <input type="text" id="contactName" class="form-control" placeholder="مثال: محمد العبدالله" required />
+                  <input type="text" id="contactName" class="form-control" placeholder="مثال: محمد الحفناوي" required />
                   <span class="field-error" id="errorName"></span>
                 </div>
                 <div class="form-group">
                   <label for="contactPhone">رقم الجوال</label>
-                  <input type="tel" id="contactPhone" class="form-control" placeholder="05X XXX XXXX" />
+                  <input type="tel" id="contactPhone" class="form-control" placeholder="01X XXXX XXXX" />
                   <span class="field-error" id="errorPhone"></span>
                 </div>
               </div>
@@ -561,7 +561,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>© <span id="footerYear">2026</span> <span id="footerBrandCopy">الحفناوى</span>. جميع الحقوق محفوظة.</span>
+        <span>© <span id="footerYear">2027</span> <span id="footerBrandCopy">الحفناوى</span>. جميع الحقوق محفوظة.</span>
         <span>مصمم بعناية لعرض منتجاتك بأفضل صورة.</span>
       </div>
     </div>
@@ -580,8 +580,103 @@
     <div id="productModalContent"></div>
   </div>
 
+  <!-- Checkout Modal (Cash on Delivery) -->
+  <div class="product-modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle" style="max-width: 640px;">
+    <button type="button" class="modal-close" id="checkoutModalCloseBtn" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+      </svg>
+    </button>
+    <div class="modal-body" style="padding: 28px 24px;">
+      <span class="modal-cat">الدفع كاش عند الاستلام</span>
+      <h2 class="modal-title" id="checkoutModalTitle" style="margin-bottom: 4px;">إتمام الطلب</h2>
+      <p style="color: var(--ink-soft); font-size: 0.9rem; margin-bottom: 18px;">
+        أدخل بيانات التوصيل واختر محافظتك لحساب تكلفة الشحن وإرسال طلبك فوراً.
+      </p>
+
+      <form id="checkoutForm" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="checkoutName">الاسم بالكامل *</label>
+            <input type="text" id="checkoutName" class="form-control" placeholder="اكتب اسمك الثلاثي" required />
+            <span class="field-error" id="errorCheckoutName"></span>
+          </div>
+          <div class="form-group">
+            <label for="checkoutPhone">رقم الموبايل (واتساب / اتصال) *</label>
+            <input type="tel" id="checkoutPhone" class="form-control" placeholder="01XXXXXXXXX" required />
+            <span class="field-error" id="errorCheckoutPhone"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="checkoutGov">المحافظة (لحساب مصاريف الشحن) *</label>
+          <select id="checkoutGov" class="form-control" required>
+            <option value="">-- اختر المحافظة --</option>
+          </select>
+          <span class="field-error" id="errorCheckoutGov"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="checkoutAddress">العنوان بالتفصيل *</label>
+          <input
+            type="text"
+            id="checkoutAddress"
+            class="form-control"
+            placeholder="المنطقة، اسم الشارع، رقم العمارة والشقة، أقرب علامة مميزة"
+            required
+          />
+          <span class="field-error" id="errorCheckoutAddress"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="checkoutNotes">ملاحظات إضافية (اختياري)</label>
+          <input
+            type="text"
+            id="checkoutNotes"
+            class="form-control"
+            placeholder="مثال: التواصل قبل الوصول بساعة أو مواعيد التواجد"
+          />
+        </div>
+
+        <div class="inquiry-summary-box" style="margin-bottom: 16px;">
+          <div class="inquiry-summary-head">
+            <span>ملخص الفاتورة</span>
+            <span style="color: var(--sage); font-weight: 700;">الدفع كاش عند الاستلام</span>
+          </div>
+          <div id="checkoutSummaryContent" style="font-size: 0.9rem; line-height: 1.75;"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="submitCheckoutBtn">
+          <span>تأكيد الطلب وإرساله على واتساب</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </form>
+
+      <div class="form-success" id="checkoutSuccess">
+        <div class="form-success-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <h3>تم تسجيل طلبك بنجاح!</h3>
+        <p id="checkoutOrderIdText" style="font-weight: 700; color: var(--accent); margin-top: 6px;"></p>
+        <p style="color: var(--ink-soft); margin: 10px 0 20px; font-size: 0.92rem;">
+          تم فتح واتساب لإرسال تفاصيل الطلب إلينا مباشرة. لو لم يُفتح تلقائياً اضغط على الزر بالأسفل:
+        </p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <a href="https://wa.me/201129231778" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" id="checkoutWhatsappRetryLink">
+            إرسال الطلب على واتساب
+          </a>
+          <button type="button" class="btn btn-outline btn-sm" id="closeCheckoutSuccessBtn">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Inquiry / Cart Drawer -->
-  <aside class="drawer" id="cartDrawer" aria-label="قائمة الطلبات والاستفسارات">
+  <aside class="drawer" id="cartDrawer" aria-label="قائمة الطلبات">
     <div class="drawer-header">
       <h3>قائمة الطلبات</h3>
       <button type="button" class="icon-btn" id="drawerCloseBtn" aria-label="إغلاق">
@@ -593,14 +688,17 @@
     <div class="drawer-body" id="cartDrawerBody"></div>
     <div class="drawer-footer" id="cartDrawerFooter" style="display:none">
       <div class="drawer-total">
-        <span>الإجمالي التقديري</span>
-        <span id="cartTotalValue">0 ر.س</span>
+        <span>إجمالي المنتجات (قبل الشحن)</span>
+        <span id="cartTotalValue">0 جنيها</span>
       </div>
-      <button type="button" class="btn btn-primary btn-block" id="proceedInquiryBtn">
-        <span>إرسال طلب الاستفسار</span>
+      <button type="button" class="btn btn-primary btn-block" id="proceedCheckoutBtn">
+        <span>إتمام الطلب (كاش عند الاستلام)</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
+      </button>
+      <button type="button" class="btn btn-outline btn-sm btn-block" id="proceedInquiryBtn">
+        إرسال كاستفسار في صفحة التواصل
       </button>
       <button type="button" class="btn btn-secondary btn-sm btn-block" id="clearCartBtn">إفراغ القائمة</button>
     </div>

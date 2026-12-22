@@ -1,5 +1,5 @@
 /**
- * تطبيق الحفناوى (Elhefnawy) — منطق الواجهة التفاعلية
+ * تطبيق الحفناوى (Elhefnawy) — منطق الواجهة التفاعلية والطلبات
  */
 
 (function () {
@@ -33,7 +33,7 @@
     reviewsLoaded: false
   };
 
-  // --- Supabase Real Reviews API ---
+  // --- Supabase API ---
   function isSupabaseConfigured() {
     const cfg = SITE_DATA.supabase;
     return Boolean(cfg && cfg.url && cfg.url.trim() && cfg.anonKey && cfg.anonKey.trim());
@@ -102,6 +102,29 @@
     return record;
   }
 
+  async function submitOrderToSupabase(orderPayload) {
+    if (!isSupabaseConfigured()) return null;
+
+    const res = await fetch(`${getSupabaseUrl()}/rest/v1/orders`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SITE_DATA.supabase.anonKey.trim(),
+        Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify(orderPayload)
+    });
+
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg || `HTTP ${res.status}`);
+    }
+
+    const inserted = await res.json();
+    return Array.isArray(inserted) ? inserted[0] : inserted;
+  }
+
   function getProductReviewStats(productId) {
     const list = state.reviews.filter((r) => r.product_id === productId);
     if (list.length === 0) return { avg: 0, count: 0, list };
@@ -160,7 +183,7 @@
   }
 
   function formatPrice(value) {
-    return `${Number(value).toLocaleString("ar-SA")} ${SITE_DATA.brand.currency}`;
+    return `${Number(value).toLocaleString("ar-EG")} ${SITE_DATA.brand.currency}`;
   }
 
   function showToast(message) {
@@ -289,7 +312,7 @@
           <div class="product-quick-overlay">
             <button type="button" class="quick-action-btn" data-open-product="${product.id}">
               ${ICONS.eye}
-              <span>التفاصيل</span>
+              <span>التفاصيل والطلب</span>
             </button>
             <button type="button" class="quick-action-btn" data-add-cart="${product.id}">
               ${ICONS.plus}
@@ -385,7 +408,6 @@
       })
       .join("");
 
-    // Footer categories links
     document.getElementById("footerCategoriesLinks").innerHTML = categories
       .map(
         (cat) =>
@@ -546,10 +568,6 @@
         ? `<span class="product-rating">${ICONS.star}<span>${stats.avg.toFixed(1)}</span></span><span>(${stats.count} تقييم حقيقي)</span>`
         : `<span>بدون تقييمات بعد</span>`;
 
-    const setupNoticeHtml = !isSupabaseConfigured()
-      ? `<div class="setup-notice">لتفعيل حفظ التقييمات الحقيقية لكل الزوار، اربط بيانات <strong>Supabase</strong> في ملف <code>data.js</code> وشغّل ملف <code>supabase-schema.sql</code> مرة واحدة داخل مشروعك.</div>`
-      : "";
-
     const reviewsListHtml =
       stats.list.length === 0
         ? `<p style="color:var(--ink-muted); font-size:0.9rem;">لا توجد تعليقات على هذا المنتج بعد. كن أول من يشارك تجربته!</p>`
@@ -581,7 +599,7 @@
           <div style="display:flex; align-items:center; gap:10px; font-size:0.86rem; color:var(--ink-muted)">
             ${modalRatingHtml}
             <span>•</span>
-            <span style="color:var(--sage); font-weight:700">متوفر</span>
+            <span style="color:var(--sage); font-weight:700">متوفر — دفع عند الاستلام</span>
           </div>
           <div class="modal-price-row">
             <span class="modal-price">${formatPrice(product.price)}</span>
@@ -596,20 +614,24 @@
               <span id="modalQtyValue">1</span>
               <button type="button" id="modalQtyPlus" aria-label="زيادة الكمية">+</button>
             </div>
-            <button type="button" class="btn btn-primary" id="modalAddCartBtn" style="flex:1">
-              <span>أضف إلى قائمة الطلبات</span>
+            <button type="button" class="btn btn-primary" id="modalOrderNowBtn" style="flex:1">
+              <span>اطلب الآن (كاش عند الاستلام)</span>
             </button>
           </div>
-          <button type="button" class="btn btn-outline btn-sm btn-block" id="modalInquireNowBtn">
-            استفسر عن هذا المنتج مباشرة
-          </button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="modalAddCartBtn" style="flex:1">
+              أضف إلى قائمة الطلبات
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="modalInquireNowBtn" style="flex:1">
+              استفسر عن المنتج
+            </button>
+          </div>
         </div>
 
         <div class="reviews-section">
           <div class="reviews-section-head">
             <h3>تقييمات العملاء (${stats.count})</h3>
           </div>
-          ${setupNoticeHtml}
           <form class="review-form-box" id="productReviewForm">
             <div style="font-weight:700; margin-bottom:12px;">أضف تقييمك وتعليقك</div>
             <div class="form-group">
@@ -639,7 +661,6 @@
     document.getElementById("productModal").classList.add("open");
     document.body.style.overflow = "hidden";
 
-    // Bind modal interactions
     document.querySelectorAll("[data-swatch]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-swatch]").forEach((b) => b.classList.remove("active"));
@@ -662,6 +683,11 @@
       }
     });
 
+    document.getElementById("modalOrderNowBtn").addEventListener("click", () => {
+      addToCart(product.id, state.modalColor, state.modalQty, true);
+      openCheckoutModal();
+    });
+
     document.getElementById("modalAddCartBtn").addEventListener("click", () => {
       addToCart(product.id, state.modalColor, state.modalQty);
       closeAllOverlays();
@@ -676,7 +702,6 @@
       document.getElementById("contactMessage").focus();
     });
 
-    // Bind star picker & real review submission
     const starPicker = document.getElementById("modalStarPicker");
     if (starPicker) {
       let chosenRating = 5;
@@ -700,7 +725,7 @@
         errEl.textContent = "";
 
         if (!isSupabaseConfigured()) {
-          errEl.textContent = "الموقع غير مربوط بقاعدة بيانات Supabase بعد. أضف بيانات المشروع في ملف data.js أولاً.";
+          errEl.textContent = "الموقع غير مربوط بقاعدة بيانات Supabase بعد.";
           return;
         }
         if (author.length < 2) {
@@ -729,7 +754,7 @@
           renderProductsCatalog();
           openProductModal(product.id);
         } catch (err) {
-          errEl.textContent = "تعذّر حفظ التقييم الآن. تأكد من إعداد Supabase وتشغيل ملف SQL.";
+          errEl.textContent = "تعذّر حفظ التقييم الآن. تأكد من إعداد Supabase.";
           submitBtn.disabled = false;
           submitBtn.textContent = "نشر التقييم";
         }
@@ -788,6 +813,7 @@
     saveCart();
     renderCart();
     renderInquiryAttachment();
+    updateCheckoutSummary();
   }
 
   function removeCartItem(key) {
@@ -795,6 +821,7 @@
     saveCart();
     renderCart();
     renderInquiryAttachment();
+    updateCheckoutSummary();
   }
 
   function renderCart() {
@@ -813,7 +840,7 @@
         <div class="drawer-empty">
           ${ICONS.bag}
           <h4 style="color:var(--ink); margin-bottom:6px;">القائمة فارغة حالياً</h4>
-          <p style="font-size:0.9rem;">أضف المنتجات التي تهمك لتسهيل إرسال طلب الاستفسار أو الشراء.</p>
+          <p style="font-size:0.9rem;">أضف المنتجات التي ترغب في شرائها لحساب الشحن وإتمام الطلب.</p>
         </div>
       `;
       footer.style.display = "none";
@@ -869,6 +896,223 @@
     document.body.style.overflow = "hidden";
   }
 
+  // --- Cash on Delivery Checkout Modal ---
+  function getShippingInfo() {
+    const govSelect = document.getElementById("checkoutGov");
+    const selectedName = govSelect ? govSelect.value : "";
+    const govObj = (SITE_DATA.shipping?.governorates || []).find((g) => g.name === selectedName);
+    return {
+      governorate: selectedName,
+      shippingCost: govObj ? Number(govObj.cost) : null
+    };
+  }
+
+  function updateCheckoutSummary() {
+    const container = document.getElementById("checkoutSummaryContent");
+    if (!container) return;
+
+    if (state.cart.length === 0) {
+      container.innerHTML = `<span style="color: var(--ink-muted);">لا توجد منتجات في قائمة الطلبات حالياً.</span>`;
+      return;
+    }
+
+    const itemsHtml = state.cart
+      .map((item) => {
+        const colorPart = item.color ? ` (${escapeHtml(item.color)})` : "";
+        return `• ${escapeHtml(item.name)}${colorPart} × ${item.qty} = <strong>${formatPrice(item.price * item.qty)}</strong>`;
+      })
+      .join("<br>");
+
+    const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const { governorate, shippingCost } = getShippingInfo();
+
+    const shippingLine =
+      shippingCost !== null
+        ? `مصاريف الشحن (${escapeHtml(governorate)}): <strong>${formatPrice(shippingCost)}</strong>`
+        : `مصاريف الشحن: <span style="color: var(--ink-muted);">اختر المحافظة بالأعلى لحساب الشحن</span>`;
+
+    const grandTotal = shippingCost !== null ? subtotal + shippingCost : subtotal;
+    const totalLabel = shippingCost !== null ? "الإجمالي المطلوب دفعه كاش:" : "سعر المنتجات:";
+
+    container.innerHTML = `
+      ${itemsHtml}
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 8px 0;" />
+      <div>سعر المنتجات: <strong>${formatPrice(subtotal)}</strong></div>
+      <div>${shippingLine}</div>
+      <div style="margin-top: 6px; font-size: 1.02rem; color: var(--accent); font-weight: 800;">
+        ${totalLabel} ${formatPrice(grandTotal)}
+      </div>
+    `;
+  }
+
+  function openCheckoutModal() {
+    if (state.cart.length === 0) {
+      showToast("أضف منتجاً واحداً على الأقل لإتمام الطلب");
+      return;
+    }
+
+    closeAllOverlays();
+    const form = document.getElementById("checkoutForm");
+    const success = document.getElementById("checkoutSuccess");
+    const submitBtn = document.getElementById("submitCheckoutBtn");
+
+    form.style.display = "block";
+    success.classList.remove("visible");
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = `
+      <span>تأكيد الطلب وإرساله على واتساب</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke-linejoin="round" />
+      </svg>
+    `;
+
+    updateCheckoutSummary();
+    document.getElementById("backdrop").classList.add("open");
+    document.getElementById("checkoutModal").classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function initCheckout() {
+    const govSelect = document.getElementById("checkoutGov");
+    const govs = SITE_DATA.shipping?.governorates || [];
+
+    govSelect.innerHTML =
+      `<option value="">-- اختر المحافظة --</option>` +
+      govs
+        .map(
+          (g) =>
+            `<option value="${escapeHtml(g.name)}">${escapeHtml(g.name)} — شحن ${formatPrice(g.cost)}</option>`
+        )
+        .join("");
+
+    govSelect.addEventListener("change", updateCheckoutSummary);
+
+    document.getElementById("checkoutModalCloseBtn").addEventListener("click", closeAllOverlays);
+    document.getElementById("closeCheckoutSuccessBtn").addEventListener("click", closeAllOverlays);
+
+    document.getElementById("checkoutForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (state.cart.length === 0) {
+        showToast("قائمة الطلبات فارغة");
+        return;
+      }
+
+      const nameInput = document.getElementById("checkoutName");
+      const phoneInput = document.getElementById("checkoutPhone");
+      const addressInput = document.getElementById("checkoutAddress");
+      const notesInput = document.getElementById("checkoutNotes");
+      const submitBtn = document.getElementById("submitCheckoutBtn");
+
+      let valid = true;
+      const setErr = (input, errId, msg) => {
+        const errEl = document.getElementById(errId);
+        errEl.textContent = msg;
+        input.classList.toggle("error", Boolean(msg));
+        if (msg) valid = false;
+      };
+
+      const cleanPhone = phoneInput.value.trim().replace(/\s+/g, "");
+      const { governorate, shippingCost } = getShippingInfo();
+
+      setErr(nameInput, "errorCheckoutName", nameInput.value.trim().length < 3 ? "يرجى إدخال اسمك بالكامل" : "");
+      setErr(
+        phoneInput,
+        "errorCheckoutPhone",
+        cleanPhone.replace(/\D/g, "").length < 10 ? "يرجى إدخال رقم موبايل صحيح (11 رقم)" : ""
+      );
+      setErr(govSelect, "errorCheckoutGov", !governorate || shippingCost === null ? "يرجى اختيار المحافظة لحساب الشحن" : "");
+      setErr(
+        addressInput,
+        "errorCheckoutAddress",
+        addressInput.value.trim().length < 8 ? "يرجى كتابة العنوان بالتفصيل (المنطقة والشارع ورقم العقار)" : ""
+      );
+
+      if (!valid) return;
+
+      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const totalAmount = subtotal + shippingCost;
+      const paymentMethod = SITE_DATA.shipping?.paymentMethod || "كاش عند الاستلام";
+
+      const itemsPayload = state.cart.map((item) => ({
+        id: item.id,
+        name: item.name,
+        color: item.color || "",
+        price: item.price,
+        qty: item.qty
+      }));
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جاري تسجيل الطلب...";
+
+      let savedOrder = null;
+      try {
+        savedOrder = await submitOrderToSupabase({
+          customer_name: nameInput.value.trim(),
+          customer_phone: cleanPhone,
+          governorate,
+          address: addressInput.value.trim(),
+          notes: notesInput.value.trim() || null,
+          items: itemsPayload,
+          subtotal,
+          shipping_cost: shippingCost,
+          total_amount: totalAmount,
+          payment_method: paymentMethod,
+          status: "جديد"
+        });
+      } catch (err) {
+        console.warn("Could not save order to Supabase, continuing to WhatsApp:", err);
+      }
+
+      const orderNumberLine = savedOrder && savedOrder.id ? `رقم الطلب: #${savedOrder.id}` : "طلب جديد من الموقع";
+      const waLines = [
+        `طلب جديد من متجر ${SITE_DATA.brand.name} 🛍️`,
+        orderNumberLine,
+        "--------------------",
+        "بيانات العميل:",
+        `• الاسم: ${nameInput.value.trim()}`,
+        `• الموبايل: ${cleanPhone}`,
+        `• المحافظة: ${governorate}`,
+        `• العنوان: ${addressInput.value.trim()}`
+      ];
+
+      if (notesInput.value.trim()) {
+        waLines.push(`• ملاحظات: ${notesInput.value.trim()}`);
+      }
+
+      waLines.push("--------------------");
+      waLines.push("المنتجات المطلوبة:");
+      state.cart.forEach((item) => {
+        const colorPart = item.color ? ` (${item.color})` : "";
+        waLines.push(`- ${item.name}${colorPart} × ${item.qty} = ${formatPrice(item.price * item.qty)}`);
+      });
+
+      waLines.push("--------------------");
+      waLines.push("ملخص الحساب:");
+      waLines.push(`• سعر المنتجات: ${formatPrice(subtotal)}`);
+      waLines.push(`• مصاريف الشحن (${governorate}): ${formatPrice(shippingCost)}`);
+      waLines.push(`• الإجمالي المطلوب: ${formatPrice(totalAmount)}`);
+      waLines.push(`• طريقة الدفع: ${paymentMethod}`);
+
+      const whatsappUrl = `https://wa.me/${SITE_DATA.brand.whatsapp}?text=${encodeURIComponent(waLines.join("\n"))}`;
+
+      const orderIdText = document.getElementById("checkoutOrderIdText");
+      orderIdText.textContent = savedOrder && savedOrder.id ? `رقم طلبك المرجعي: #${savedOrder.id}` : "";
+
+      document.getElementById("checkoutWhatsappRetryLink").href = whatsappUrl;
+      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+
+      state.cart = [];
+      state.inquiryAttached = false;
+      saveCart();
+      renderCart();
+
+      document.getElementById("checkoutForm").style.display = "none";
+      document.getElementById("checkoutSuccess").classList.add("visible");
+      showToast("تم تسجيل طلبك وتحويلك إلى واتساب");
+    });
+  }
+
   // --- Global Search ---
   function openSearchModal() {
     closeAllOverlays();
@@ -916,6 +1160,7 @@
   function closeAllOverlays() {
     document.getElementById("backdrop").classList.remove("open");
     document.getElementById("productModal").classList.remove("open");
+    document.getElementById("checkoutModal")?.classList.remove("open");
     document.getElementById("cartDrawer").classList.remove("open");
     document.getElementById("searchModal").classList.remove("open");
     document.body.style.overflow = "";
@@ -1142,6 +1387,8 @@
       showToast("تم إفراغ قائمة الطلبات");
     });
 
+    document.getElementById("proceedCheckoutBtn").addEventListener("click", openCheckoutModal);
+
     document.getElementById("proceedInquiryBtn").addEventListener("click", () => {
       state.inquiryAttached = true;
       closeAllOverlays();
@@ -1207,6 +1454,7 @@
     renderProductsCatalog();
     renderFaqs();
     renderCart();
+    initCheckout();
     initContactForm();
     initNewsletter();
     bindEvents();
