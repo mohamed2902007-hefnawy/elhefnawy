@@ -645,7 +645,7 @@
             </div>
             <div class="form-group">
               <label for="reviewCommentInput">رأيك في المنتج *</label>
-              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="5" maxlength="1000"></textarea>
+              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="3" maxlength="1000"></textarea>
             </div>
             <div class="field-error" id="reviewFormError" style="margin-bottom:8px;"></div>
             <button type="submit" class="btn btn-primary btn-sm" id="submitReviewBtn">نشر التقييم</button>
@@ -731,8 +731,14 @@
           errEl.textContent = "يرجى كتابة اسمك (حرفين على الأقل).";
           return;
         }
-        if (comment.length < 5) {
-          errEl.textContent = "يرجى كتابة تعليق واضح (5 أحرف على الأقل).";
+        if (comment.length < 3) {
+          errEl.textContent = "يرجى كتابة تعليق واضح (3 أحرف على الأقل).";
+          return;
+        }
+
+        const lastRev = Number(localStorage.getItem("last_review_ts") || 0);
+        if (Date.now() - lastRev < 30000) {
+          errEl.textContent = "يرجى الانتظار 30 ثانية قبل إرسال تقييم آخر.";
           return;
         }
 
@@ -746,6 +752,7 @@
             rating: chosenRating,
             comment
           });
+          localStorage.setItem("last_review_ts", String(Date.now()));
           showToast("شكراً لك! تم حفظ ونشر تقييمك بنجاح");
           updateHeroStats();
           renderHomeReviews();
@@ -1029,6 +1036,12 @@
 
       if (!valid) return;
 
+      const lastOrd = Number(localStorage.getItem("last_order_ts") || 0);
+      if (Date.now() - lastOrd < 30000) {
+        showToast("تم إرسال طلبك للتو، يرجى الانتظار 30 ثانية قبل إرسال طلب جديد");
+        return;
+      }
+
       const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
       const totalAmount = subtotal + shippingCost;
       const paymentMethod = SITE_DATA.shipping?.paymentMethod || "كاش عند الاستلام";
@@ -1065,6 +1078,8 @@
       } catch (err) {
         console.warn("Could not save order to Supabase, continuing to WhatsApp:", err);
       }
+
+      localStorage.setItem("last_order_ts", String(Date.now()));
 
       const orderNumberLine = `رقم الطلب: #${orderCode}`;
       const waLines = [
