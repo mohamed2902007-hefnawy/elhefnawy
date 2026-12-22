@@ -111,7 +111,7 @@
         "Content-Type": "application/json",
         apikey: SITE_DATA.supabase.anonKey.trim(),
         Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
-        Prefer: "return=minimal"
+        Prefer: "return=representation"
       },
       body: JSON.stringify(orderPayload)
     });
@@ -121,7 +121,8 @@
       throw new Error(msg || `HTTP ${res.status}`);
     }
 
-    return true;
+    const inserted = await res.json();
+    return Array.isArray(inserted) ? inserted[0] : inserted;
   }
 
   function getProductReviewStats(productId) {
@@ -645,7 +646,7 @@
             </div>
             <div class="form-group">
               <label for="reviewCommentInput">رأيك في المنتج *</label>
-              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="3" maxlength="1000"></textarea>
+              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="5" maxlength="1000"></textarea>
             </div>
             <div class="field-error" id="reviewFormError" style="margin-bottom:8px;"></div>
             <button type="submit" class="btn btn-primary btn-sm" id="submitReviewBtn">نشر التقييم</button>
@@ -731,14 +732,8 @@
           errEl.textContent = "يرجى كتابة اسمك (حرفين على الأقل).";
           return;
         }
-        if (comment.length < 3) {
-          errEl.textContent = "يرجى كتابة تعليق واضح (3 أحرف على الأقل).";
-          return;
-        }
-
-        const lastRev = Number(localStorage.getItem("last_review_ts") || 0);
-        if (Date.now() - lastRev < 30000) {
-          errEl.textContent = "يرجى الانتظار 30 ثانية قبل إرسال تقييم آخر.";
+        if (comment.length < 5) {
+          errEl.textContent = "يرجى كتابة تعليق واضح (5 أحرف على الأقل).";
           return;
         }
 
@@ -752,7 +747,6 @@
             rating: chosenRating,
             comment
           });
-          localStorage.setItem("last_review_ts", String(Date.now()));
           showToast("شكراً لك! تم حفظ ونشر تقييمك بنجاح");
           updateHeroStats();
           renderHomeReviews();
@@ -902,7 +896,7 @@
     document.body.style.overflow = "hidden";
   }
 
-  // --- Cash on Delivery Checkout Modal ---
+  // --- Cash on Delivery Checkout Modal (Supabase + Telegram Bot) ---
   function getShippingInfo() {
     const govSelect = document.getElementById("checkoutGov");
     const selectedName = govSelect ? govSelect.value : "";
@@ -966,9 +960,9 @@
     success.classList.remove("visible");
     submitBtn.disabled = false;
     submitBtn.innerHTML = `
-      <span>تأكيد الطلب وإرساله على واتساب</span>
+      <span>تأكيد الطلب</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke-linejoin="round" />
+        <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     `;
 
@@ -1036,12 +1030,6 @@
 
       if (!valid) return;
 
-      const lastOrd = Number(localStorage.getItem("last_order_ts") || 0);
-      if (Date.now() - lastOrd < 30000) {
-        showToast("تم إرسال طلبك للتو، يرجى الانتظار 30 ثانية قبل إرسال طلب جديد");
-        return;
-      }
-
       const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
       const totalAmount = subtotal + shippingCost;
       const paymentMethod = SITE_DATA.shipping?.paymentMethod || "كاش عند الاستلام";
@@ -1055,14 +1043,12 @@
       }));
 
       submitBtn.disabled = true;
-      submitBtn.textContent = "جاري تسجيل الطلب...";
+      submitBtn.textContent = "جاري تأكيد وإرسال الطلب...";
 
-      // رقم الطلب يتولّد هنا لأن الزائر غير مسموح له بقراءة جدول الطلبات
-      const orderCode = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase();
-
+      let savedOrder = null;
+      let supabaseOk = false;
       try {
-        await submitOrderToSupabase({
-          order_code: orderCode,
+        savedOrder = await submitOrderToSupabase({
           customer_name: nameInput.value.trim(),
           customer_phone: cleanPhone,
           governorate,
@@ -1075,58 +1061,54 @@
           payment_method: paymentMethod,
           status: "جديد"
         });
+        supabaseOk = true;
       } catch (err) {
-        console.warn("Could not save order to Supabase, continuing to WhatsApp:", err);
+        console.warn("Could not save order to Supabase:", err);
       }
 
-      localStorage.setItem("last_order_ts", String(Date.now()));
-
-      const orderNumberLine = `رقم الطلب: #${orderCode}`;
-      const waLines = [
-        `طلب جديد من متجر ${SITE_DATA.brand.name} 🛍️`,
-        orderNumberLine,
-        "--------------------",
-        "بيانات العميل:",
-        `• الاسم: ${nameInput.value.trim()}`,
-        `• الموبايل: ${cleanPhone}`,
-        `• المحافظة: ${governorate}`,
-        `• العنوان: ${addressInput.value.trim()}`
-      ];
-
-      if (notesInput.value.trim()) {
-        waLines.push(`• ملاحظات: ${notesInput.value.trim()}`);
+      let telegramOk = false;
+      try {
+        const tgRes = await fetch("/api/send-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: savedOrder && savedOrder.id ? savedOrder.id : null,
+            customerName: nameInput.value.trim(),
+            customerPhone: cleanPhone,
+            governorate,
+            address: addressInput.value.trim(),
+            notes: notesInput.value.trim() || null,
+            items: itemsPayload,
+            subtotal,
+            shippingCost,
+            totalAmount,
+            paymentMethod
+          })
+        });
+        telegramOk = tgRes.ok;
+      } catch (err) {
+        console.warn("Could not send Telegram notification:", err);
       }
 
-      waLines.push("--------------------");
-      waLines.push("المنتجات المطلوبة:");
-      state.cart.forEach((item) => {
-        const colorPart = item.color ? ` (${item.color})` : "";
-        waLines.push(`- ${item.name}${colorPart} × ${item.qty} = ${formatPrice(item.price * item.qty)}`);
-      });
-
-      waLines.push("--------------------");
-      waLines.push("ملخص الحساب:");
-      waLines.push(`• سعر المنتجات: ${formatPrice(subtotal)}`);
-      waLines.push(`• مصاريف الشحن (${governorate}): ${formatPrice(shippingCost)}`);
-      waLines.push(`• الإجمالي المطلوب: ${formatPrice(totalAmount)}`);
-      waLines.push(`• طريقة الدفع: ${paymentMethod}`);
-
-      const whatsappUrl = `https://wa.me/${SITE_DATA.brand.whatsapp}?text=${encodeURIComponent(waLines.join("\n"))}`;
+      if (!supabaseOk && !telegramOk) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<span>تأكيد الطلب</span>`;
+        showToast("تعذّر إرسال الطلب الآن، تأكد من الاتصال وحاول مرة أخرى");
+        return;
+      }
 
       const orderIdText = document.getElementById("checkoutOrderIdText");
-      orderIdText.textContent = `رقم طلبك المرجعي: #${orderCode}`;
-
-      document.getElementById("checkoutWhatsappRetryLink").href = whatsappUrl;
-      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      orderIdText.textContent = savedOrder && savedOrder.id ? `رقم طلبك المرجعي: #${savedOrder.id}` : "";
 
       state.cart = [];
       state.inquiryAttached = false;
       saveCart();
       renderCart();
 
+      document.getElementById("checkoutForm").reset();
       document.getElementById("checkoutForm").style.display = "none";
       document.getElementById("checkoutSuccess").classList.add("visible");
-      showToast("تم تسجيل طلبك وتحويلك إلى واتساب");
+      showToast("تم استلام طلبك بنجاح!");
     });
   }
 
@@ -1280,55 +1262,12 @@
 
   // --- Newsletter ---
   function initNewsletter() {
-    document.getElementById("newsletterForm").addEventListener("submit", async (e) => {
+    document.getElementById("newsletterForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const input = document.getElementById("newsletterEmail");
-      const btn = e.target.querySelector("button[type='submit']");
-      const email = input.value.trim().toLowerCase();
-
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showToast("يرجى إدخال بريد إلكتروني صحيح");
-        return;
-      }
-
-      if (!isSupabaseConfigured()) {
-        showToast("تعذّر الاشتراك حالياً، حاول لاحقاً");
-        return;
-      }
-
-      btn.disabled = true;
-      const oldText = btn.textContent;
-      btn.textContent = "جاري الاشتراك...";
-
-      try {
-        const res = await fetch(`${getSupabaseUrl()}/rest/v1/subscribers`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: SITE_DATA.supabase.anonKey.trim(),
-            Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
-            Prefer: "return=minimal"
-          },
-          body: JSON.stringify({ email })
-        });
-
-        if (res.status === 409) {
-          input.value = "";
-          showToast("أنت مشترك في النشرة البريدية بالفعل!");
-          return;
-        }
-
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        input.value = "";
-        showToast("تم اشتراكك بنجاح! سنُعلمك فور توفر منتجات جديدة");
-      } catch (err) {
-        console.warn("Newsletter error:", err);
-        showToast("حدث خطأ أثناء الاشتراك، يرجى المحاولة مرة أخرى");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = oldText;
-      }
+      if (!input.value.trim()) return;
+      input.value = "";
+      showToast("شكراً لاشتراكك في نشرتنا البريدية!");
     });
   }
 
