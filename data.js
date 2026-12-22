@@ -17,6 +17,15 @@ const SITE_DATA = {
     year: 2026
   },
 
+  /**
+   * إعداد قاعدة البيانات المجانية (Supabase) لحفظ التقييمات والتعليقات الحقيقية
+   * الصق هنا رابط المشروع (Project URL) والمفتاح العام (anon public key)
+   */
+  supabase: {
+    url: "https://cxvkqpqyjlucdzwfwlwr.supabase.co",
+    anonKey: "sb_publishable_3ZqzXT679HOMoksFXH1ObA_hNYvDi9y"
+  },
+
   categories: [
     { id: "all", label: "الكل", icon: "grid" },
     { id: "electronics", label: "إلكترونيات ذكية", icon: "headphones" },
@@ -34,8 +43,6 @@ const SITE_DATA = {
       categoryLabel: "إلكترونيات ذكية",
       price: 890,
       oldPrice: 1050,
-      rating: 4.9,
-      reviews: 128,
       badge: "الأكثر مبيعاً",
       badgeType: "popular",
       featured: true,
@@ -63,8 +70,6 @@ const SITE_DATA = {
       categoryLabel: "إكسسوارات المكتب",
       price: 420,
       oldPrice: null,
-      rating: 4.8,
-      reviews: 94,
       badge: "جديد",
       badgeType: "new",
       featured: true,
@@ -91,8 +96,6 @@ const SITE_DATA = {
       categoryLabel: "إلكترونيات ذكية",
       price: 1150,
       oldPrice: 1290,
-      rating: 4.9,
-      reviews: 76,
       badge: "عرض خاص",
       badgeType: "sale",
       featured: true,
@@ -120,8 +123,6 @@ const SITE_DATA = {
       categoryLabel: "المنزل العصري",
       price: 540,
       oldPrice: null,
-      rating: 4.7,
-      reviews: 63,
       badge: "الأكثر مبيعاً",
       badgeType: "popular",
       featured: true,
@@ -148,8 +149,6 @@ const SITE_DATA = {
       categoryLabel: "العناية اليومية",
       price: 135,
       oldPrice: null,
-      rating: 4.8,
-      reviews: 152,
       badge: "جديد",
       badgeType: "new",
       featured: false,
@@ -171,26 +170,7 @@ const SITE_DATA = {
     }
   ],
 
-  testimonials: [
-    {
-      name: "سارة العتيبي",
-      role: "مصممة داخلية — الرياض",
-      text: "تصميم المنتجات وجودة التغليف فاقت توقعاتي بكثير. مصباح شعاع أضاف هدوءاً وأناقة مختلفة تماماً لمكتبي المنزلي.",
-      rating: 5
-    },
-    {
-      name: "أحمد المنصور",
-      role: "مهندس برمجيات — جدة",
-      text: "سماعة أفق أصبحت رفيقتي اليومية في العمل. الصوت نقي جداً وعزل الضوضاء رائع، كما أن خدمة التواصل والدعم سريعة ومحترفة.",
-      rating: 5
-    },
-    {
-      name: "نورة القحطاني",
-      role: "رائدة أعمال — الدمام",
-      text: "أعجبني وضوح الموقع وسهولة الاستفسار عن المنتجات والكميات. طلبت مجموعة إكسسوارات للمكتب ووصلتني خلال يومين بحالة ممتازة.",
-      rating: 5
-    }
-  ],
+  testimonials: [],
 
   faqs: [
     {

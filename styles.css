@@ -2106,6 +2106,123 @@ textarea.form-control {
 }
 
 /* ==========================================================================
+   Real Reviews & Star Picker (Supabase)
+   ========================================================================== */
+
+.reviews-section {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+  padding: 28px 32px 34px;
+  background: var(--bg);
+}
+
+.reviews-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.reviews-section-head h3 {
+  font-size: 1.18rem;
+}
+
+.review-form-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  margin-bottom: 22px;
+}
+
+.star-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  direction: ltr;
+}
+
+.star-picker button {
+  padding: 4px;
+  color: var(--border-strong);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.star-picker button svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.star-picker button.active,
+.star-picker button:hover {
+  color: var(--accent);
+  transform: scale(1.1);
+}
+
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px 18px;
+}
+
+.review-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.review-author {
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+
+.review-date {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.review-comment {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
+.review-product-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.setup-notice {
+  background: var(--accent-soft);
+  border: 1px solid rgba(176, 125, 79, 0.28);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  color: var(--ink);
+  margin-bottom: 14px;
+  line-height: 1.65;
+}
+
+/* ==========================================================================
    Responsive Design
    ========================================================================== */
 

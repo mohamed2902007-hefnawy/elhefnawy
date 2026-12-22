@@ -28,8 +28,118 @@
     inquiryAttached: false,
     modalProductId: null,
     modalColor: "",
-    modalQty: 1
+    modalQty: 1,
+    reviews: [],
+    reviewsLoaded: false
   };
+
+  // --- Supabase Real Reviews API ---
+  function isSupabaseConfigured() {
+    const cfg = SITE_DATA.supabase;
+    return Boolean(cfg && cfg.url && cfg.url.trim() && cfg.anonKey && cfg.anonKey.trim());
+  }
+
+  function getSupabaseUrl() {
+    return SITE_DATA.supabase.url.trim().replace(/\/+$/, "");
+  }
+
+  async function fetchAllReviews() {
+    if (!isSupabaseConfigured()) {
+      state.reviews = [];
+      state.reviewsLoaded = true;
+      return;
+    }
+
+    try {
+      const res = await fetch(`${getSupabaseUrl()}/rest/v1/reviews?select=*&order=created_at.desc`, {
+        headers: {
+          apikey: SITE_DATA.supabase.anonKey.trim(),
+          Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`
+        }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      state.reviews = Array.isArray(data) ? data : [];
+    } catch (err) {
+      console.warn("Could not load reviews from Supabase:", err);
+      state.reviews = [];
+    } finally {
+      state.reviewsLoaded = true;
+      updateHeroStats();
+      renderHomeReviews();
+      renderProductsCatalog();
+      renderFeaturedProducts();
+    }
+  }
+
+  async function submitReviewToSupabase({ productId, authorName, rating, comment }) {
+    const res = await fetch(`${getSupabaseUrl()}/rest/v1/reviews`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SITE_DATA.supabase.anonKey.trim(),
+        Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify({
+        product_id: productId,
+        author_name: authorName,
+        rating: Number(rating),
+        comment
+      })
+    });
+
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg || `HTTP ${res.status}`);
+    }
+
+    const inserted = await res.json();
+    const record = Array.isArray(inserted) ? inserted[0] : inserted;
+    if (record) {
+      state.reviews.unshift(record);
+    }
+    return record;
+  }
+
+  function getProductReviewStats(productId) {
+    const list = state.reviews.filter((r) => r.product_id === productId);
+    if (list.length === 0) return { avg: 0, count: 0, list };
+    const sum = list.reduce((acc, r) => acc + Number(r.rating || 0), 0);
+    return { avg: sum / list.length, count: list.length, list };
+  }
+
+  function formatReviewDate(iso) {
+    if (!iso) return "";
+    try {
+      return new Date(iso).toLocaleDateString("ar-EG", {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      });
+    } catch {
+      return "";
+    }
+  }
+
+  function updateHeroStats() {
+    const prodCountEl = document.getElementById("heroProductsCount");
+    const revCountEl = document.getElementById("heroReviewsCount");
+    const revLabelEl = document.getElementById("heroReviewsLabel");
+    if (prodCountEl) prodCountEl.textContent = String(SITE_DATA.products.length);
+    if (revCountEl) {
+      if (state.reviews.length === 0) {
+        revCountEl.textContent = "0";
+        if (revLabelEl) revLabelEl.textContent = "تقييمات حقيقية";
+      } else {
+        const avg = (
+          state.reviews.reduce((s, r) => s + Number(r.rating || 0), 0) / state.reviews.length
+        ).toFixed(1);
+        revCountEl.textContent = `${avg}/5`;
+        if (revLabelEl) revLabelEl.textContent = `من ${state.reviews.length} تقييم حقيقي`;
+      }
+    }
+  }
 
   // --- Helpers ---
   function loadCart() {
@@ -165,6 +275,12 @@
       .map((c) => `<span class="color-dot" title="${escapeHtml(c.name)}" style="background:${c.hex}"></span>`)
       .join("");
 
+    const stats = getProductReviewStats(product.id);
+    const ratingHtml =
+      stats.count > 0
+        ? `<span class="product-rating">${ICONS.star}<span>${stats.avg.toFixed(1)} (${stats.count})</span></span>`
+        : `<span style="font-size:0.75rem; color:var(--ink-muted);">بدون تقييمات بعد</span>`;
+
     return `
       <article class="product-card reveal">
         <div class="product-media" data-open-product="${product.id}">
@@ -184,7 +300,7 @@
         <div class="product-body">
           <div class="product-meta-top">
             <span>${escapeHtml(product.categoryLabel)}</span>
-            <span class="product-rating">${ICONS.star}<span>${product.rating}</span></span>
+            ${ratingHtml}
           </div>
           <h3 class="product-title" data-open-product="${product.id}">${escapeHtml(product.name)}</h3>
           <p class="product-subtitle">${escapeHtml(product.subtitle)}</p>
@@ -201,6 +317,55 @@
         </div>
       </article>
     `;
+  }
+
+  function renderFeaturedProducts() {
+    const featured = SITE_DATA.products.filter((p) => p.featured).slice(0, 4);
+    const grid = document.getElementById("featuredProductsGrid");
+    if (grid) {
+      grid.innerHTML = featured.map(buildProductCard).join("");
+      observeReveals();
+    }
+  }
+
+  function renderHomeReviews() {
+    const testimonialsGrid = document.getElementById("testimonialsGrid");
+    if (!testimonialsGrid) return;
+
+    if (state.reviews.length === 0) {
+      testimonialsGrid.style.gridTemplateColumns = "1fr";
+      testimonialsGrid.innerHTML = `
+        <div class="empty-state" style="padding: 44px 24px;">
+          <h3>لا توجد تقييمات حقيقية بعد</h3>
+          <p>كن أول من يجرّب منتجاتنا ويشارك رأيه وتقييمه بالنجوم ليظهر هنا للجميع.</p>
+          <button type="button" class="btn btn-primary btn-sm" data-open-global-review="1">اكتب أول تقييم</button>
+        </div>
+      `;
+      return;
+    }
+
+    testimonialsGrid.style.gridTemplateColumns = "";
+    const latest = state.reviews.slice(0, 6);
+    testimonialsGrid.innerHTML = latest
+      .map((r) => {
+        const product = SITE_DATA.products.find((p) => p.id === r.product_id);
+        const prodName = product ? product.name : "منتج من المتجر";
+        const stars = Math.min(5, Math.max(1, Number(r.rating || 5)));
+        return `
+          <article class="testimonial-card reveal in-view">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <div class="stars-row">${ICONS.star.repeat(stars)}</div>
+              <span class="review-product-tag">${escapeHtml(prodName)}</span>
+            </div>
+            <p class="testimonial-text">«${escapeHtml(r.comment)}»</p>
+            <div class="testimonial-author" style="display:flex; align-items:center; justify-content:space-between;">
+              <strong>${escapeHtml(r.author_name)}</strong>
+              <span>${escapeHtml(formatReviewDate(r.created_at))}</span>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
   }
 
   // --- Home Rendering ---
@@ -228,25 +393,9 @@
       )
       .join("");
 
-    // Featured Products
-    const featured = SITE_DATA.products.filter((p) => p.featured).slice(0, 4);
-    document.getElementById("featuredProductsGrid").innerHTML = featured.map(buildProductCard).join("");
-
-    // Testimonials
-    document.getElementById("testimonialsGrid").innerHTML = SITE_DATA.testimonials
-      .map(
-        (t) => `
-        <article class="testimonial-card reveal">
-          <div class="stars-row">${ICONS.star.repeat(t.rating)}</div>
-          <p class="testimonial-text">«${escapeHtml(t.text)}»</p>
-          <div class="testimonial-author">
-            <strong>${escapeHtml(t.name)}</strong>
-            <span>${escapeHtml(t.role)}</span>
-          </div>
-        </article>
-      `
-      )
-      .join("");
+    updateHeroStats();
+    renderFeaturedProducts();
+    renderHomeReviews();
   }
 
   // --- Products Catalog Rendering ---
@@ -292,7 +441,7 @@
     } else if (state.sort === "price-desc") {
       list.sort((a, b) => b.price - a.price);
     } else if (state.sort === "rating") {
-      list.sort((a, b) => b.rating - a.rating);
+      list.sort((a, b) => getProductReviewStats(b.id).avg - getProductReviewStats(a.id).avg);
     } else {
       list.sort((a, b) => Number(b.featured) - Number(a.featured));
     }
@@ -391,6 +540,36 @@
       )
       .join("");
 
+    const stats = getProductReviewStats(product.id);
+    const modalRatingHtml =
+      stats.count > 0
+        ? `<span class="product-rating">${ICONS.star}<span>${stats.avg.toFixed(1)}</span></span><span>(${stats.count} تقييم حقيقي)</span>`
+        : `<span>بدون تقييمات بعد</span>`;
+
+    const setupNoticeHtml = !isSupabaseConfigured()
+      ? `<div class="setup-notice">لتفعيل حفظ التقييمات الحقيقية لكل الزوار، اربط بيانات <strong>Supabase</strong> في ملف <code>data.js</code> وشغّل ملف <code>supabase-schema.sql</code> مرة واحدة داخل مشروعك.</div>`
+      : "";
+
+    const reviewsListHtml =
+      stats.list.length === 0
+        ? `<p style="color:var(--ink-muted); font-size:0.9rem;">لا توجد تعليقات على هذا المنتج بعد. كن أول من يشارك تجربته!</p>`
+        : stats.list
+            .map(
+              (r) => `
+            <div class="review-card">
+              <div class="review-card-top">
+                <div>
+                  <span class="review-author">${escapeHtml(r.author_name)}</span>
+                  <div class="stars-row" style="margin-top:3px;">${ICONS.star.repeat(Math.min(5, Math.max(1, Number(r.rating))))}</div>
+                </div>
+                <span class="review-date">${escapeHtml(formatReviewDate(r.created_at))}</span>
+              </div>
+              <p class="review-comment">${escapeHtml(r.comment)}</p>
+            </div>
+          `
+            )
+            .join("");
+
     document.getElementById("productModalContent").innerHTML = `
       <div class="modal-grid">
         <div class="modal-image">
@@ -400,8 +579,7 @@
           <span class="modal-cat">${escapeHtml(product.categoryLabel)}</span>
           <h2 class="modal-title" id="modalTitle">${escapeHtml(product.name)}</h2>
           <div style="display:flex; align-items:center; gap:10px; font-size:0.86rem; color:var(--ink-muted)">
-            <span class="product-rating">${ICONS.star}<span>${product.rating}</span></span>
-            <span>(${product.reviews} تقييم)</span>
+            ${modalRatingHtml}
             <span>•</span>
             <span style="color:var(--sage); font-weight:700">متوفر</span>
           </div>
@@ -425,6 +603,33 @@
           <button type="button" class="btn btn-outline btn-sm btn-block" id="modalInquireNowBtn">
             استفسر عن هذا المنتج مباشرة
           </button>
+        </div>
+
+        <div class="reviews-section">
+          <div class="reviews-section-head">
+            <h3>تقييمات العملاء (${stats.count})</h3>
+          </div>
+          ${setupNoticeHtml}
+          <form class="review-form-box" id="productReviewForm">
+            <div style="font-weight:700; margin-bottom:12px;">أضف تقييمك وتعليقك</div>
+            <div class="form-group">
+              <label>تقييمك بالنجوم</label>
+              <div class="star-picker" id="modalStarPicker" data-rating="5">
+                ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="active" data-star="${n}" aria-label="${n} نجوم">${ICONS.star}</button>`).join("")}
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="reviewAuthorInput">اسمك *</label>
+              <input type="text" id="reviewAuthorInput" class="form-control" placeholder="اكتب اسمك" required minlength="2" maxlength="80" />
+            </div>
+            <div class="form-group">
+              <label for="reviewCommentInput">رأيك في المنتج *</label>
+              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="5" maxlength="1000"></textarea>
+            </div>
+            <div class="field-error" id="reviewFormError" style="margin-bottom:8px;"></div>
+            <button type="submit" class="btn btn-primary btn-sm" id="submitReviewBtn">نشر التقييم</button>
+          </form>
+          <div class="reviews-list" id="modalReviewsList">${reviewsListHtml}</div>
         </div>
       </div>
     `;
@@ -470,6 +675,77 @@
       document.getElementById("contactSubject").value = "استفسار عن منتج";
       document.getElementById("contactMessage").focus();
     });
+
+    // Bind star picker & real review submission
+    const starPicker = document.getElementById("modalStarPicker");
+    if (starPicker) {
+      let chosenRating = 5;
+      starPicker.addEventListener("click", (e) => {
+        const starBtn = e.target.closest("[data-star]");
+        if (!starBtn) return;
+        chosenRating = Number(starBtn.dataset.star);
+        starPicker.dataset.rating = String(chosenRating);
+        starPicker.querySelectorAll("[data-star]").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.star) <= chosenRating);
+        });
+      });
+
+      document.getElementById("productReviewForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("reviewFormError");
+        const submitBtn = document.getElementById("submitReviewBtn");
+        const author = document.getElementById("reviewAuthorInput").value.trim();
+        const comment = document.getElementById("reviewCommentInput").value.trim();
+
+        errEl.textContent = "";
+
+        if (!isSupabaseConfigured()) {
+          errEl.textContent = "الموقع غير مربوط بقاعدة بيانات Supabase بعد. أضف بيانات المشروع في ملف data.js أولاً.";
+          return;
+        }
+        if (author.length < 2) {
+          errEl.textContent = "يرجى كتابة اسمك (حرفين على الأقل).";
+          return;
+        }
+        if (comment.length < 5) {
+          errEl.textContent = "يرجى كتابة تعليق واضح (5 أحرف على الأقل).";
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "جاري النشر...";
+
+        try {
+          await submitReviewToSupabase({
+            productId: product.id,
+            authorName: author,
+            rating: chosenRating,
+            comment
+          });
+          showToast("شكراً لك! تم حفظ ونشر تقييمك بنجاح");
+          updateHeroStats();
+          renderHomeReviews();
+          renderFeaturedProducts();
+          renderProductsCatalog();
+          openProductModal(product.id);
+        } catch (err) {
+          errEl.textContent = "تعذّر حفظ التقييم الآن. تأكد من إعداد Supabase وتشغيل ملف SQL.";
+          submitBtn.disabled = false;
+          submitBtn.textContent = "نشر التقييم";
+        }
+      });
+    }
+  }
+
+  function openGlobalReviewModal() {
+    const firstProduct = SITE_DATA.products[0];
+    if (firstProduct) {
+      openProductModal(firstProduct.id);
+      setTimeout(() => {
+        const form = document.getElementById("productReviewForm");
+        if (form) form.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 150);
+    }
   }
 
   // --- Cart / Inquiry Bag ---
@@ -816,6 +1092,12 @@
         return;
       }
 
+      const openGlobalRev = e.target.closest("[data-open-global-review]");
+      if (openGlobalRev) {
+        openGlobalReviewModal();
+        return;
+      }
+
       const incBtn = e.target.closest("[data-cart-inc]");
       if (incBtn) {
         updateCartQty(incBtn.dataset.cartInc, 1);
@@ -834,6 +1116,11 @@
         return;
       }
     });
+
+    const openGlobalReviewBtn = document.getElementById("openGlobalReviewBtn");
+    if (openGlobalReviewBtn) {
+      openGlobalReviewBtn.addEventListener("click", openGlobalReviewModal);
+    }
 
     // Header actions
     document.getElementById("cartToggleBtn").addEventListener("click", openCartDrawer);
@@ -927,6 +1214,7 @@
     const initialHash = window.location.hash.replace("#", "") || "home";
     navigate(initialHash);
     observeReveals();
+    fetchAllReviews();
   }
 
   if (document.readyState === "loading") {
