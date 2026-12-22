@@ -111,7 +111,7 @@
         "Content-Type": "application/json",
         apikey: SITE_DATA.supabase.anonKey.trim(),
         Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
-        Prefer: "return=representation"
+        Prefer: "return=minimal"
       },
       body: JSON.stringify(orderPayload)
     });
@@ -121,8 +121,7 @@
       throw new Error(msg || `HTTP ${res.status}`);
     }
 
-    const inserted = await res.json();
-    return Array.isArray(inserted) ? inserted[0] : inserted;
+    return { ok: true };
   }
 
   async function subscribeNewsletterToSupabase(email) {
@@ -1068,6 +1067,7 @@
       const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
       const totalAmount = subtotal + shippingCost;
       const paymentMethod = SITE_DATA.shipping?.paymentMethod || "كاش عند الاستلام";
+      const orderRef = `HF-${Date.now().toString().slice(-5)}`;
 
       const itemsPayload = state.cart.map((item) => ({
         id: item.id,
@@ -1080,10 +1080,9 @@
       submitBtn.disabled = true;
       submitBtn.textContent = "جاري تأكيد وإرسال الطلب...";
 
-      let savedOrder = null;
       let supabaseOk = false;
       try {
-        savedOrder = await submitOrderToSupabase({
+        await submitOrderToSupabase({
           customer_name: nameInput.value.trim(),
           customer_phone: cleanPhone,
           governorate,
@@ -1107,7 +1106,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            orderId: savedOrder && savedOrder.id ? savedOrder.id : null,
+            orderId: orderRef,
             customerName: nameInput.value.trim(),
             customerPhone: cleanPhone,
             governorate,
@@ -1133,7 +1132,7 @@
       }
 
       const orderIdText = document.getElementById("checkoutOrderIdText");
-      orderIdText.textContent = savedOrder && savedOrder.id ? `رقم طلبك المرجعي: #${savedOrder.id}` : "";
+      orderIdText.textContent = `رقم طلبك المرجعي: #${orderRef}`;
 
       state.cart = [];
       state.inquiryAttached = false;
@@ -1313,9 +1312,9 @@
         } else {
           showToast("تم اشتراكك بنجاح! ستصلك أخبار المنتجات الجديدة.");
         }
-      } catch {
-        input.value = "";
-        showToast("شكراً لاشتراكك في نشرتنا البريدية!");
+      } catch (err) {
+        console.warn("Could not save newsletter email:", err);
+        showToast("تعذّر حفظ البريد الإلكتروني الآن، حاول مرة أخرى");
       } finally {
         btn.disabled = false;
       }
