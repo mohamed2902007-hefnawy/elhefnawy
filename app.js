@@ -26,6 +26,8 @@
     sort: "featured",
     cart: loadCart(),
     inquiryAttached: false,
+    inquiryItem: null,
+    buyNowItem: null,
     modalProductId: null,
     modalColor: "",
     modalQty: 1,
@@ -689,8 +691,7 @@
     });
 
     document.getElementById("modalOrderNowBtn").addEventListener("click", () => {
-      addToCart(product.id, state.modalColor, state.modalQty, true);
-      openCheckoutModal();
+      openCheckoutModal(buildSingleItem(product, state.modalColor, state.modalQty));
     });
 
     document.getElementById("modalAddCartBtn").addEventListener("click", () => {
@@ -699,7 +700,7 @@
     });
 
     document.getElementById("modalInquireNowBtn").addEventListener("click", () => {
-      addToCart(product.id, state.modalColor, state.modalQty, true);
+      state.inquiryItem = buildSingleItem(product, state.modalColor, state.modalQty);
       state.inquiryAttached = true;
       closeAllOverlays();
       navigate("contact");
@@ -779,6 +780,19 @@
   }
 
   // --- Cart / Inquiry Bag ---
+  // منتج منفرد للطلب المباشر أو الاستفسار بدون إضافته للسلة
+  function buildSingleItem(product, color, qty) {
+    return { id: product.id, name: product.name, price: product.price, image: product.image, color, qty };
+  }
+
+  function getCheckoutItems() {
+    return state.buyNowItem ? [state.buyNowItem] : state.cart;
+  }
+
+  function getInquiryItems() {
+    return state.inquiryItem ? [state.inquiryItem] : state.cart;
+  }
+
   function addToCart(productId, colorName = "", qty = 1, silent = false) {
     const product = SITE_DATA.products.find((p) => p.id === productId);
     if (!product) return;
@@ -881,15 +895,15 @@
   function renderInquiryAttachment() {
     const box = document.getElementById("inquirySummaryBox");
     const content = document.getElementById("inquirySummaryContent");
-    if (!state.inquiryAttached || state.cart.length === 0) {
+    if (!state.inquiryAttached || getInquiryItems().length === 0) {
       box.classList.add("hidden");
       return;
     }
 
-    const lines = state.cart.map(
+    const lines = getInquiryItems().map(
       (i) => `• ${escapeHtml(i.name)}${i.color ? ` (${escapeHtml(i.color)})` : ""} — الكمية: ${i.qty}`
     );
-    const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const total = getInquiryItems().reduce((s, i) => s + i.price * i.qty, 0);
     content.innerHTML = `${lines.join("<br>")}<div style="margin-top:6px; font-weight:700;">الإجمالي التقديري: ${formatPrice(total)}</div>`;
     box.classList.remove("hidden");
   }
@@ -916,19 +930,19 @@
     const container = document.getElementById("checkoutSummaryContent");
     if (!container) return;
 
-    if (state.cart.length === 0) {
+    if (getCheckoutItems().length === 0) {
       container.innerHTML = `<span style="color: var(--ink-muted);">لا توجد منتجات في قائمة الطلبات حالياً.</span>`;
       return;
     }
 
-    const itemsHtml = state.cart
+    const itemsHtml = getCheckoutItems()
       .map((item) => {
         const colorPart = item.color ? ` (${escapeHtml(item.color)})` : "";
         return `• ${escapeHtml(item.name)}${colorPart} × ${item.qty} = <strong>${formatPrice(item.price * item.qty)}</strong>`;
       })
       .join("<br>");
 
-    const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const subtotal = getCheckoutItems().reduce((s, i) => s + i.price * i.qty, 0);
     const { governorate, shippingCost } = getShippingInfo();
 
     const shippingLine =
@@ -950,8 +964,9 @@
     `;
   }
 
-  function openCheckoutModal() {
-    if (state.cart.length === 0) {
+  function openCheckoutModal(singleItem = null) {
+    state.buyNowItem = singleItem;
+    if (getCheckoutItems().length === 0) {
       showToast("أضف منتجاً واحداً على الأقل لإتمام الطلب");
       return;
     }
@@ -998,7 +1013,7 @@
     document.getElementById("checkoutForm").addEventListener("submit", async (e) => {
       e.preventDefault();
 
-      if (state.cart.length === 0) {
+      if (getCheckoutItems().length === 0) {
         showToast("قائمة الطلبات فارغة");
         return;
       }
@@ -1035,12 +1050,12 @@
 
       if (!valid) return;
 
-      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const subtotal = getCheckoutItems().reduce((s, i) => s + i.price * i.qty, 0);
       const totalAmount = subtotal + shippingCost;
       const paymentMethod = SITE_DATA.shipping?.paymentMethod || "كاش عند الاستلام";
       const orderRef = `HF-${Date.now().toString().slice(-5)}`;
 
-      const itemsPayload = state.cart.map((item) => ({
+      const itemsPayload = getCheckoutItems().map((item) => ({
         id: item.id,
         name: item.name,
         color: item.color || "",
@@ -1106,10 +1121,14 @@
       const orderIdText = document.getElementById("checkoutOrderIdText");
       orderIdText.textContent = `رقم طلبك المرجعي: #${orderRef}`;
 
-      state.cart = [];
-      state.inquiryAttached = false;
-      saveCart();
-      renderCart();
+      if (state.buyNowItem) {
+        state.buyNowItem = null;
+      } else {
+        state.cart = [];
+        state.inquiryAttached = false;
+        saveCart();
+        renderCart();
+      }
 
       document.getElementById("checkoutForm").reset();
       document.getElementById("checkoutForm").style.display = "none";
@@ -1226,14 +1245,14 @@
       lines.push(`الرسالة:`);
       lines.push(message.value.trim());
 
-      if (state.inquiryAttached && state.cart.length > 0) {
+      if (state.inquiryAttached && getInquiryItems().length > 0) {
         lines.push("");
         lines.push("المنتجات المرفقة:");
-        state.cart.forEach((item) => {
+        getInquiryItems().forEach((item) => {
           const colorPart = item.color ? ` (${item.color})` : "";
           lines.push(`- ${item.name}${colorPart} × ${item.qty} = ${formatPrice(item.price * item.qty)}`);
         });
-        const total = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+        const total = getInquiryItems().reduce((s, i) => s + i.price * i.qty, 0);
         lines.push(`الإجمالي التقديري: ${formatPrice(total)}`);
       }
 
@@ -1273,9 +1292,13 @@
 
       if (state.inquiryAttached) {
         state.inquiryAttached = false;
-        state.cart = [];
-        saveCart();
-        renderCart();
+        if (state.inquiryItem) {
+          state.inquiryItem = null;
+        } else {
+          state.cart = [];
+          saveCart();
+          renderCart();
+        }
       }
     });
 
@@ -1287,6 +1310,7 @@
 
     document.getElementById("clearInquiryAttachmentBtn").addEventListener("click", () => {
       state.inquiryAttached = false;
+      state.inquiryItem = null;
       renderInquiryAttachment();
     });
   }
@@ -1406,9 +1430,10 @@
       showToast("تم إفراغ قائمة الطلبات");
     });
 
-    document.getElementById("proceedCheckoutBtn").addEventListener("click", openCheckoutModal);
+    document.getElementById("proceedCheckoutBtn").addEventListener("click", () => openCheckoutModal());
 
     document.getElementById("proceedInquiryBtn").addEventListener("click", () => {
+      state.inquiryItem = null;
       state.inquiryAttached = true;
       closeAllOverlays();
       navigate("contact");
