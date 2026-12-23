@@ -1,37 +1,25 @@
 /**
  * صفحة الفواتير — الحفناوى (Elhefnawy)
- * تجلب الطلبات من جدول orders في Supabase بنفس إعدادات data.js
+ * تتواصل مع /api/invoices فقط لضمان أمان كلمة المرور وبيانات العملاء
  */
 
 (function () {
   "use strict";
 
-  // كلمة المرور البسيطة للدخول إلى صفحة الفواتير (يمكنك تغييرها من هنا)
-  const INVOICES_PASSWORD = "Hefnawy2OO7";
-  const AUTH_STORAGE_KEY = "elhefnawy_invoices_auth";
+  const AUTH_STORAGE_KEY = "elhefnawy_invoices_pass";
 
   const state = {
+    password: "",
     orders: [],
     filter: "pending", // 'pending' | 'all'
     search: "",
     loading: false
   };
 
-  // --- Supabase Helpers ---
-  function isSupabaseConfigured() {
-    const cfg = typeof SITE_DATA !== "undefined" ? SITE_DATA.supabase : null;
-    return Boolean(cfg && cfg.url && cfg.url.trim() && cfg.anonKey && cfg.anonKey.trim());
-  }
-
-  function getSupabaseUrl() {
-    return SITE_DATA.supabase.url.trim().replace(/\/+$/, "");
-  }
-
-  function getSupabaseHeaders(extra = {}) {
-    const key = SITE_DATA.supabase.anonKey.trim();
+  // --- API Helpers ---
+  function getAuthHeaders(extra = {}) {
     return {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
+      "x-invoices-password": state.password,
       ...extra
     };
   }
@@ -124,11 +112,6 @@
   }
 
   async function fetchOrders() {
-    if (!isSupabaseConfigured()) {
-      showStatus("إعدادات Supabase غير مكتملة", "تأكد من url و anonKey داخل ملف data.js.", true);
-      return;
-    }
-
     state.loading = true;
     const refreshBtn = document.getElementById("refreshOrdersBtn");
     if (refreshBtn) {
@@ -137,12 +120,18 @@
     }
 
     document.getElementById("invoicesContainer").innerHTML = "";
-    showStatus("جاري تحميل الفواتير...", "يتم جلب الطلبات من قاعدة البيانات");
+    showStatus("جاري تحميل الفواتير...", "يتم جلب الطلبات من السيرفر");
 
     try {
-      const res = await fetch(`${getSupabaseUrl()}/rest/v1/orders?select=*&order=id.asc`, {
-        headers: getSupabaseHeaders()
+      const res = await fetch("/api/invoices", {
+        method: "GET",
+        headers: getAuthHeaders()
       });
+
+      if (res.status === 401) {
+        lockApp("كلمة المرور غير صحيحة أو انتهت الجلسة");
+        return false;
+      }
 
       if (!res.ok) {
         const text = await res.text();
@@ -157,13 +146,15 @@
 
       hideStatus();
       render();
+      return true;
     } catch (err) {
       console.error("Failed to fetch orders:", err);
       showStatus(
-        "تعذّر تحميل الطلبات من Supabase",
-        "تأكد من اتصال الإنترنت ومن صلاحيات القراءة (RLS SELECT) على جدول orders.",
+        "تعذّر تحميل الطلبات من السيرفر",
+        "تأكد من إعداد متغيرات البيئة (INVOICES_PASSWORD, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) على السيرفر.",
         true
       );
+      return false;
     } finally {
       state.loading = false;
       if (refreshBtn) {
@@ -180,17 +171,18 @@
     }
 
     try {
-      const res = await fetch(
-        `${getSupabaseUrl()}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`,
-        {
-          method: "PATCH",
-          headers: getSupabaseHeaders({
-            "Content-Type": "application/json",
-            Prefer: "return=representation"
-          }),
-          body: JSON.stringify({ status: "invoiced" })
-        }
-      );
+      const res = await fetch("/api/invoices", {
+        method: "PATCH",
+        headers: getAuthHeaders({
+          "Content-Type": "application/json"
+        }),
+        body: JSON.stringify({ id: orderId })
+      });
+
+      if (res.status === 401) {
+        lockApp("انتهت الجلسة، يرجى إدخال كلمة المرور مرة أخرى");
+        return;
+      }
 
       if (!res.ok) {
         const text = await res.text();
@@ -206,7 +198,7 @@
       render();
     } catch (err) {
       console.error("Failed to update order status:", err);
-      showToast("تعذّر تحديث حالة الفاتورة. تأكد من صلاحية التعديل (RLS UPDATE) في Supabase.");
+      showToast("تعذّر تحديث حالة الفاتورة الآن. حاول مرة أخرى.");
       if (btnEl) {
         btnEl.disabled = false;
         btnEl.textContent = "تأكيد الطباعة";
@@ -422,18 +414,29 @@
   }
 
   // --- Auth & App Bootstrap ---
-  function unlockApp() {
+  function unlockApp(initialOrders = null) {
     document.getElementById("loginSection").classList.add("hidden");
     document.getElementById("invoicesApp").classList.remove("hidden");
-    fetchOrders();
+
+    if (Array.isArray(initialOrders)) {
+      state.orders = deduplicateOrdersAscending(initialOrders);
+      const now = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("lastUpdatedLabel").textContent = `آخر تحديث: ${now} — إجمالي الطلبات: ${state.orders.length}`;
+      hideStatus();
+      render();
+    } else {
+      fetchOrders();
+    }
   }
 
-  function lockApp() {
+  function lockApp(errorMessage = "") {
+    state.password = "";
+    state.orders = [];
     sessionStorage.removeItem(AUTH_STORAGE_KEY);
     document.getElementById("invoicesApp").classList.add("hidden");
     document.getElementById("loginSection").classList.remove("hidden");
     document.getElementById("passwordInput").value = "";
-    document.getElementById("loginError").textContent = "";
+    document.getElementById("loginError").textContent = errorMessage;
   }
 
   function init() {
@@ -442,21 +445,51 @@
       document.title = `إدارة وطباعة الفواتير — ${SITE_DATA.brand.name}`;
     }
 
-    document.getElementById("loginForm").addEventListener("submit", (e) => {
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("passwordInput");
       const err = document.getElementById("loginError");
-      if (input.value === INVOICES_PASSWORD) {
-        err.textContent = "";
-        sessionStorage.setItem(AUTH_STORAGE_KEY, "1");
-        unlockApp();
-      } else {
-        err.textContent = "كلمة المرور غير صحيحة";
-        input.focus();
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const enteredPassword = input.value;
+
+      err.textContent = "";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "جاري التحقق...";
+      }
+
+      try {
+        const res = await fetch("/api/invoices", {
+          method: "GET",
+          headers: { "x-invoices-password": enteredPassword }
+        });
+
+        if (res.status === 401) {
+          err.textContent = "كلمة المرور غير صحيحة";
+          input.focus();
+          return;
+        }
+
+        if (!res.ok) {
+          err.textContent = "تعذّر الاتصال بالسيرفر، تأكد من إعدادات البيئة";
+          return;
+        }
+
+        const data = await res.json();
+        state.password = enteredPassword;
+        sessionStorage.setItem(AUTH_STORAGE_KEY, enteredPassword);
+        unlockApp(Array.isArray(data) ? data : []);
+      } catch {
+        err.textContent = "تعذّر الاتصال بالسيرفر، حاول مرة أخرى";
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "دخول";
+        }
       }
     });
 
-    document.getElementById("logoutBtn").addEventListener("click", lockApp);
+    document.getElementById("logoutBtn").addEventListener("click", () => lockApp(""));
     document.getElementById("refreshOrdersBtn").addEventListener("click", fetchOrders);
     document.getElementById("printAllBtn").addEventListener("click", () => {
       if (getFilteredOrders().length === 0) {
@@ -492,7 +525,9 @@
       }
     });
 
-    if (sessionStorage.getItem(AUTH_STORAGE_KEY) === "1") {
+    const savedPassword = sessionStorage.getItem(AUTH_STORAGE_KEY);
+    if (savedPassword) {
+      state.password = savedPassword;
       unlockApp();
     }
   }

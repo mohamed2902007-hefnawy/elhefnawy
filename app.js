@@ -81,7 +81,7 @@
         "Content-Type": "application/json",
         apikey: SITE_DATA.supabase.anonKey.trim(),
         Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
-        Prefer: "return=representation"
+        Prefer: "return=minimal"
       },
       body: JSON.stringify({
         product_id: productId,
@@ -113,7 +113,7 @@
         "Content-Type": "application/json",
         apikey: SITE_DATA.supabase.anonKey.trim(),
         Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
-        Prefer: "return=representation"
+        Prefer: "return=minimal"
       },
       body: JSON.stringify(orderPayload)
     });
@@ -123,9 +123,7 @@
       throw new Error(msg || `HTTP ${res.status}`);
     }
 
-    const inserted = await res.json();
-    const record = Array.isArray(inserted) ? inserted[0] : inserted;
-    return record || null;
+    return orderPayload;
   }
 
   function getProductReviewStats(productId) {
