@@ -124,35 +124,6 @@
     return { ok: true };
   }
 
-  async function subscribeNewsletterToSupabase(email) {
-    if (!isSupabaseConfigured()) return { ok: true };
-
-    const res = await fetch(`${getSupabaseUrl()}/rest/v1/newsletter_subscribers`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: SITE_DATA.supabase.anonKey.trim(),
-        Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
-        Prefer: "return=minimal"
-      },
-      body: JSON.stringify({ email })
-    });
-
-    if (res.status === 409) {
-      return { duplicate: true };
-    }
-
-    if (!res.ok) {
-      const text = await res.text();
-      if (text.includes("23505") || text.toLowerCase().includes("duplicate")) {
-        return { duplicate: true };
-      }
-      throw new Error(text || `HTTP ${res.status}`);
-    }
-
-    return { ok: true };
-  }
-
   function getProductReviewStats(productId) {
     const list = state.reviews.filter((r) => r.product_id === productId);
     if (list.length === 0) return { avg: 0, count: 0, list };
@@ -1320,33 +1291,6 @@
     });
   }
 
-  // --- Newsletter ---
-  function initNewsletter() {
-    document.getElementById("newsletterForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("newsletterEmail");
-      const btn = document.getElementById("newsletterSubmitBtn");
-      const email = input.value.trim().toLowerCase();
-      if (!email) return;
-
-      btn.disabled = true;
-      try {
-        const result = await subscribeNewsletterToSupabase(email);
-        input.value = "";
-        if (result.duplicate) {
-          showToast("أنت مشترك بالفعل في نشرتنا البريدية!");
-        } else {
-          showToast("تم اشتراكك بنجاح! ستصلك أخبار المنتجات الجديدة.");
-        }
-      } catch (err) {
-        console.warn("Could not save newsletter email:", err);
-        showToast("تعذّر حفظ البريد الإلكتروني الآن، حاول مرة أخرى");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-  }
-
   // --- Reveal Animations ---
   let revealObserver;
   function observeReveals() {
@@ -1531,7 +1475,6 @@
     renderCart();
     initCheckout();
     initContactForm();
-    initNewsletter();
     bindEvents();
 
     const initialHash = window.location.hash.replace("#", "") || "home";
