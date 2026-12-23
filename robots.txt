@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /invoices.js
+
+Sitemap: https://elhefnawy-omega.vercel.app/sitemap.xml
