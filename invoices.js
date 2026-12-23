@@ -24,6 +24,34 @@
     };
   }
 
+  async function extractApiError(res) {
+    let text = "";
+    try {
+      text = await res.text();
+    } catch {
+      return `HTTP ${res.status}`;
+    }
+
+    if (!text) return `HTTP ${res.status}`;
+
+    try {
+      const json = JSON.parse(text);
+      const parts = [`HTTP ${res.status}`];
+      if (Array.isArray(json.missing) && json.missing.length > 0) {
+        parts.push(`المتغيرات الناقصة: ${json.missing.join(", ")}`);
+      } else if (json.details) {
+        parts.push(String(json.details));
+      } else if (json.message) {
+        parts.push(String(json.message));
+      } else if (json.error) {
+        parts.push(String(json.error));
+      }
+      return parts.join(" — ");
+    } catch {
+      return `HTTP ${res.status} — ${text.slice(0, 200)}`;
+    }
+  }
+
   // --- Formatting Helpers ---
   function escapeHtml(value) {
     const div = document.createElement("div");
@@ -134,8 +162,8 @@
       }
 
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || `HTTP ${res.status}`);
+        const errorDetail = await extractApiError(res);
+        throw new Error(errorDetail);
       }
 
       const data = await res.json();
@@ -151,7 +179,7 @@
       console.error("Failed to fetch orders:", err);
       showStatus(
         "تعذّر تحميل الطلبات من السيرفر",
-        "تأكد من إعداد متغيرات البيئة (INVOICES_PASSWORD, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) على السيرفر.",
+        err && err.message ? err.message : "حدث خطأ غير معروف",
         true
       );
       return false;
@@ -185,8 +213,8 @@
       }
 
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || `HTTP ${res.status}`);
+        const errorDetail = await extractApiError(res);
+        throw new Error(errorDetail);
       }
 
       const order = state.orders.find((o) => String(o.id) === String(orderId));
@@ -198,7 +226,7 @@
       render();
     } catch (err) {
       console.error("Failed to update order status:", err);
-      showToast("تعذّر تحديث حالة الفاتورة الآن. حاول مرة أخرى.");
+      showToast(`تعذّر تحديث حالة الفاتورة: ${err && err.message ? err.message : "خطأ غير معروف"}`);
       if (btnEl) {
         btnEl.disabled = false;
         btnEl.textContent = "تأكيد الطباعة";
@@ -471,7 +499,7 @@
         }
 
         if (!res.ok) {
-          err.textContent = "تعذّر الاتصال بالسيرفر، تأكد من إعدادات البيئة";
+          err.textContent = await extractApiError(res);
           return;
         }
 
@@ -479,8 +507,8 @@
         state.password = enteredPassword;
         sessionStorage.setItem(AUTH_STORAGE_KEY, enteredPassword);
         unlockApp(Array.isArray(data) ? data : []);
-      } catch {
-        err.textContent = "تعذّر الاتصال بالسيرفر، حاول مرة أخرى";
+      } catch (e) {
+        err.textContent = `تعذّر الاتصال بالسيرفر: ${e && e.message ? e.message : "خطأ في الشبكة"}`;
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;

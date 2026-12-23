@@ -12,8 +12,17 @@ module.exports = async function handler(req, res) {
   const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
   const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
-  if (!expectedPassword || !supabaseUrl || !serviceRoleKey) {
-    return res.status(500).json({ error: "Server credentials not configured" });
+  const missingVars = [];
+  if (!expectedPassword) missingVars.push("INVOICES_PASSWORD");
+  if (!supabaseUrl) missingVars.push("SUPABASE_URL");
+  if (!serviceRoleKey) missingVars.push("SUPABASE_SERVICE_ROLE_KEY");
+
+  if (missingVars.length > 0) {
+    return res.status(500).json({
+      error: "Server credentials not configured",
+      missing: missingVars,
+      details: `Missing environment variable(s): ${missingVars.join(", ")}`
+    });
   }
 
   const providedPassword = req.headers["x-invoices-password"];
