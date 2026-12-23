@@ -113,7 +113,7 @@
         "Content-Type": "application/json",
         apikey: SITE_DATA.supabase.anonKey.trim(),
         Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
-        Prefer: "return=minimal"
+        Prefer: "return=representation"
       },
       body: JSON.stringify(orderPayload)
     });
@@ -123,7 +123,9 @@
       throw new Error(msg || `HTTP ${res.status}`);
     }
 
-    return { ok: true };
+    const inserted = await res.json();
+    const record = Array.isArray(inserted) ? inserted[0] : inserted;
+    return record || null;
   }
 
   function getProductReviewStats(productId) {
@@ -1067,8 +1069,9 @@
       submitBtn.textContent = "جاري تأكيد وإرسال الطلب...";
 
       let supabaseOk = false;
+      let savedOrder = null;
       try {
-        await submitOrderToSupabase({
+        savedOrder = await submitOrderToSupabase({
           order_ref: orderRef,
           customer_name: nameInput.value.trim(),
           customer_phone: cleanPhone,
@@ -1080,12 +1083,16 @@
           shipping_cost: shippingCost,
           total_amount: totalAmount,
           payment_method: paymentMethod,
-          status: "جديد"
+          status: "pending"
         });
         supabaseOk = true;
       } catch (err) {
         console.warn("Could not save order to Supabase:", err);
       }
+
+      const returnedOrderId = savedOrder && savedOrder.id !== undefined ? savedOrder.id : null;
+      const returnedOrderRef = (savedOrder && savedOrder.order_ref) || orderRef;
+      const finalOrderIdForTelegram = returnedOrderRef || returnedOrderId;
 
       let telegramOk = false;
       try {
@@ -1093,7 +1100,9 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            orderId: orderRef,
+            orderId: finalOrderIdForTelegram,
+            id: returnedOrderId,
+            order_ref: returnedOrderRef,
             customerName: nameInput.value.trim(),
             customerPhone: cleanPhone,
             governorate,
@@ -1119,7 +1128,10 @@
       }
 
       const orderIdText = document.getElementById("checkoutOrderIdText");
-      orderIdText.textContent = `رقم طلبك المرجعي: #${orderRef}`;
+      orderIdText.textContent =
+        returnedOrderId !== null
+          ? `رقم طلبك المرجعي: #${returnedOrderRef} (رقم الطلب: ${returnedOrderId})`
+          : `رقم طلبك المرجعي: #${returnedOrderRef}`;
 
       if (state.buyNowItem) {
         state.buyNowItem = null;

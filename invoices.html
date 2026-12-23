@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>إدارة وطباعة الفواتير — الحفناوى</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #f4f3ef;
+        --surface: #ffffff;
+        --surface-alt: #faf9f6;
+        --ink: #1e1e1c;
+        --ink-muted: #66655f;
+        --border: #e4e1d8;
+        --accent: #b07d4f;
+        --accent-dark: #8f6239;
+        --success: #2f6f4e;
+        --success-bg: #eaf5ef;
+        --warning: #9a6700;
+        --warning-bg: #fff5db;
+        --danger: #b42318;
+        --radius: 14px;
+        --shadow: 0 10px 30px rgba(30, 30, 28, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Cairo", system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.65;
+        min-height: 100vh;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Login Screen */
+      .login-wrapper {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .login-card {
+        width: 100%;
+        max-width: 420px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 36px 28px;
+        box-shadow: var(--shadow);
+        text-align: center;
+      }
+
+      .login-brand {
+        font-size: 1.7rem;
+        font-weight: 800;
+        color: var(--ink);
+        margin-bottom: 4px;
+      }
+
+      .login-subtitle {
+        font-size: 0.94rem;
+        color: var(--ink-muted);
+        margin-bottom: 24px;
+      }
+
+      .login-input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 1rem;
+        text-align: center;
+        margin-bottom: 12px;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+
+      .login-input:focus {
+        border-color: var(--accent);
+      }
+
+      .login-error {
+        color: var(--danger);
+        font-size: 0.88rem;
+        min-height: 22px;
+        margin-bottom: 10px;
+        font-weight: 600;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        font-family: inherit;
+        font-size: 0.92rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+      }
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-dark);
+      }
+
+      .btn-success {
+        background: var(--success);
+        color: #fff;
+      }
+
+      .btn-success:hover:not(:disabled) {
+        background: #23563c;
+      }
+
+      .btn-outline {
+        background: var(--surface);
+        color: var(--ink);
+        border-color: var(--border);
+      }
+
+      .btn-outline:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .btn-full {
+        width: 100%;
+      }
+
+      /* App Shell */
+      .app-container {
+        max-width: 1020px;
+        margin: 0 auto;
+        padding: 24px 16px 60px;
+      }
+
+      .toolbar {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px 20px;
+        margin-bottom: 24px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .toolbar-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .toolbar-title h1 {
+        font-size: 1.35rem;
+        font-weight: 800;
+      }
+
+      .toolbar-title p {
+        font-size: 0.86rem;
+        color: var(--ink-muted);
+      }
+
+      .toolbar-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .toolbar-filters {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--border);
+        padding-top: 14px;
+      }
+
+      .filter-tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .filter-tab {
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+      }
+
+      .filter-tab.active {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+
+      .tab-count {
+        font-size: 0.78rem;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: rgba(176, 125, 79, 0.16);
+        color: var(--accent-dark);
+      }
+
+      .filter-tab.active .tab-count {
+        background: rgba(255, 255, 255, 0.22);
+        color: #fff;
+      }
+
+      .search-input {
+        padding: 8px 14px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 0.9rem;
+        min-width: 240px;
+        outline: none;
+      }
+
+      .search-input:focus {
+        border-color: var(--accent);
+      }
+
+      /* States */
+      .state-box {
+        background: var(--surface);
+        border: 1px dashed var(--border);
+        border-radius: var(--radius);
+        padding: 48px 20px;
+        text-align: center;
+        color: var(--ink-muted);
+      }
+
+      .state-box h3 {
+        color: var(--ink);
+        margin-bottom: 6px;
+      }
+
+      .state-box.error {
+        border-color: #f0b4b4;
+        color: var(--danger);
+        background: #fff8f8;
+      }
+
+      /* Invoices List */
+      .invoices-list {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .invoice-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 28px;
+        box-shadow: var(--shadow);
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .invoice-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 18px;
+        border-bottom: 2px solid var(--ink);
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .invoice-brand h2 {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: var(--ink);
+        line-height: 1.25;
+      }
+
+      .invoice-brand-meta {
+        font-size: 0.85rem;
+        color: var(--ink-muted);
+        margin-top: 4px;
+      }
+
+      .invoice-heading {
+        text-align: left;
+      }
+
+      .invoice-heading .label {
+        font-size: 0.82rem;
+        color: var(--ink-muted);
+        font-weight: 700;
+      }
+
+      .invoice-heading .ref {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--accent-dark);
+      }
+
+      .status-badge {
+        display: inline-block;
+        margin-top: 6px;
+        padding: 3px 12px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+
+      .status-badge.pending {
+        background: var(--warning-bg);
+        color: var(--warning);
+      }
+
+      .status-badge.invoiced {
+        background: var(--success-bg);
+        color: var(--success);
+      }
+
+      .invoice-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+
+      .info-panel {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+
+      .info-panel h3 {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--accent-dark);
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 5px;
+      }
+
+      .info-row {
+        display: flex;
+        gap: 8px;
+        font-size: 0.9rem;
+        margin-bottom: 4px;
+      }
+
+      .info-row strong {
+        color: var(--ink-muted);
+        min-width: 92px;
+        flex-shrink: 0;
+        font-weight: 700;
+      }
+
+      .items-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 18px;
+        font-size: 0.92rem;
+      }
+
+      .items-table th,
+      .items-table td {
+        border: 1px solid var(--border);
+        padding: 10px 12px;
+        text-align: right;
+      }
+
+      .items-table th {
+        background: #f2efe8;
+        font-weight: 800;
+        color: var(--ink);
+        font-size: 0.86rem;
+      }
+
+      .items-table td.num,
+      .items-table th.num {
+        text-align: center;
+      }
+
+      .invoice-bottom {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+
+      .invoice-notes {
+        flex: 1;
+        min-width: 240px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 0.88rem;
+      }
+
+      .invoice-notes strong {
+        display: block;
+        color: var(--ink);
+        margin-bottom: 4px;
+      }
+
+      .totals-box {
+        width: 100%;
+        max-width: 310px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      .totals-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 14px;
+        font-size: 0.9rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      .totals-row:last-child {
+        border-bottom: 0;
+      }
+
+      .totals-row.grand {
+        background: var(--ink);
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 800;
+        padding: 11px 14px;
+      }
+
+      .invoice-footer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px dashed var(--border);
+        flex-wrap: wrap;
+      }
+
+      .invoice-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .print-note {
+        font-size: 0.82rem;
+        color: var(--ink-muted);
+      }
+
+      /* Toast */
+      .toast-container {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        z-index: 1000;
+      }
+
+      .toast {
+        background: var(--ink);
+        color: #fff;
+        padding: 11px 18px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      }
+
+      /* Responsive */
+      @media (max-width: 720px) {
+        .invoice-grid {
+          grid-template-columns: 1fr;
+        }
+        .invoice-heading {
+          text-align: right;
+        }
+        .invoice-card {
+          padding: 18px;
+        }
+        .totals-box {
+          max-width: 100%;
+        }
+        .search-input {
+          width: 100%;
+        }
+      }
+
+      /* Print Styles */
+      @media print {
+        @page {
+          size: A4;
+          margin: 12mm;
+        }
+
+        body {
+          background: #fff !important;
+          color: #000 !important;
+        }
+
+        .no-print,
+        .toolbar,
+        .toast-container,
+        .login-wrapper,
+        .invoice-actions {
+          display: none !important;
+        }
+
+        .app-container {
+          max-width: 100%;
+          padding: 0;
+          margin: 0;
+        }
+
+        .invoices-list {
+          gap: 0;
+        }
+
+        .invoice-card {
+          border: 1px solid #ccc;
+          box-shadow: none;
+          border-radius: 0;
+          padding: 18px;
+          page-break-after: always;
+          break-after: page;
+        }
+
+        .invoice-card:last-child {
+          page-break-after: auto;
+          break-after: auto;
+        }
+
+        body.printing-single .invoice-card {
+          display: none !important;
+          page-break-after: auto;
+          break-after: auto;
+        }
+
+        body.printing-single .invoice-card.print-target {
+          display: block !important;
+        }
+
+        .items-table th {
+          background: #f0f0f0 !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .totals-row.grand {
+          background: #1e1e1c !important;
+          color: #fff !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .status-badge,
+        .info-panel,
+        .invoice-notes {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Password Gate -->
+    <section id="loginSection" class="login-wrapper">
+      <form id="loginForm" class="login-card">
+        <div class="login-brand" id="loginBrandName">الحفناوى</div>
+        <p class="login-subtitle">صفحة الفواتير — أدخل كلمة المرور للمتابعة</p>
+        <input
+          type="password"
+          id="passwordInput"
+          class="login-input"
+          placeholder="كلمة المرور"
+          autocomplete="current-password"
+          required
+        />
+        <div id="loginError" class="login-error"></div>
+        <button type="submit" class="btn btn-primary btn-full">دخول</button>
+      </form>
+    </section>
+
+    <!-- Main Invoices App -->
+    <main id="invoicesApp" class="app-container hidden">
+      <header class="toolbar no-print">
+        <div class="toolbar-top">
+          <div class="toolbar-title">
+            <h1 id="pageTitle">إدارة وطباعة الفواتير</h1>
+            <p id="lastUpdatedLabel">متصل بقاعدة بيانات Supabase</p>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" id="refreshOrdersBtn" class="btn btn-outline">تحديث</button>
+            <button type="button" id="printAllBtn" class="btn btn-primary">طباعة المعروض / PDF</button>
+            <button type="button" id="logoutBtn" class="btn btn-outline">تسجيل الخروج</button>
+          </div>
+        </div>
+
+        <div class="toolbar-filters">
+          <div class="filter-tabs" role="tablist">
+            <button type="button" class="filter-tab active" data-filter="pending">
+              <span>فواتير جديدة</span>
+              <span class="tab-count" id="pendingCount">0</span>
+            </button>
+            <button type="button" class="filter-tab" data-filter="all">
+              <span>كل الفواتير</span>
+              <span class="tab-count" id="allCount">0</span>
+            </button>
+          </div>
+
+          <input
+            type="search"
+            id="searchOrdersInput"
+            class="search-input"
+            placeholder="بحث برقم الفاتورة، الاسم، أو الهاتف..."
+          />
+        </div>
+      </header>
+
+      <div id="statusMessage" class="state-box no-print hidden"></div>
+      <section id="invoicesContainer" class="invoices-list"></section>
+    </main>
+
+    <div id="toastContainer" class="toast-container no-print"></div>
+
+    <script src="data.js"></script>
+    <script src="invoices.js"></script>
+  </body>
+</html>
