@@ -36,27 +36,23 @@
 
     try {
       const json = JSON.parse(text);
-      const parts = [`HTTP ${res.status}`];
-      if (Array.isArray(json.missing) && json.missing.length > 0) {
-        parts.push(`المتغيرات الناقصة: ${json.missing.join(", ")}`);
-      } else if (json.details) {
-        parts.push(String(json.details));
-      } else if (json.message) {
-        parts.push(String(json.message));
-      } else if (json.error) {
-        parts.push(String(json.error));
+      if (json && typeof json.error === "string" && json.error.trim()) {
+        return `HTTP ${res.status} — ${json.error.trim()}`;
       }
-      return parts.join(" — ");
+      return `HTTP ${res.status}`;
     } catch {
-      return `HTTP ${res.status} — ${text.slice(0, 200)}`;
+      return `HTTP ${res.status}`;
     }
   }
 
   // --- Formatting Helpers ---
   function escapeHtml(value) {
-    const div = document.createElement("div");
-    div.textContent = value == null ? "" : String(value);
-    return div.innerHTML;
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function formatMoney(amount) {

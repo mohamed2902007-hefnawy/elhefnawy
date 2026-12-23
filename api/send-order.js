@@ -1,87 +1,229 @@
+const crypto = require("crypto");
+const { PAYMENT_METHOD, PRODUCTS, SHIPPING_RATES } = require("./_catalog");
+
+const MAX_ITEMS = 20;
+const MAX_QTY_PER_ITEM = 20;
+const EGYPT_PHONE_REGEX = /^01[0125]\d{8}$/;
+
+function sanitizeText(value, maxLen) {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
+function generateOrderRef() {
+  const timePart = Date.now().toString().slice(-5);
+  const randPart = crypto.randomBytes(2).toString("hex").toUpperCase();
+  return `HF-${timePart}-${randPart}`;
+}
+
 module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store, private");
+
   if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  const botToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+  const chatId = (process.env.TELEGRAM_CHAT_ID || "").trim();
 
-  if (!botToken || !chatId) {
-    return res.status(500).json({ error: "Telegram credentials not configured" });
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error("api/send-order: Missing Supabase server configuration");
+    return res.status(500).json({ error: "Server configuration error" });
   }
 
+  let body = req.body;
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      return res.status(400).json({ error: "Invalid JSON body" });
+    }
+  }
+
+  if (!body || typeof body !== "object") {
+    return res.status(400).json({ error: "Invalid order payload" });
+  }
+
+  const customerName = sanitizeText(body.customerName, 80);
+  const rawPhone = typeof body.customerPhone === "string" ? body.customerPhone : "";
+  const customerPhone = rawPhone.replace(/\s+/g, "");
+  const governorate = sanitizeText(body.governorate, 40);
+  const address = sanitizeText(body.address, 300);
+  const notes = sanitizeText(body.notes, 500);
+  const rawItems = body.items;
+
+  if (customerName.length < 3) {
+    return res.status(400).json({ error: "Invalid customer name" });
+  }
+  if (!EGYPT_PHONE_REGEX.test(customerPhone)) {
+    return res.status(400).json({ error: "Invalid phone number" });
+  }
+  if (!Object.prototype.hasOwnProperty.call(SHIPPING_RATES, governorate)) {
+    return res.status(400).json({ error: "Invalid governorate" });
+  }
+  if (address.length < 8) {
+    return res.status(400).json({ error: "Invalid address" });
+  }
+  if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > MAX_ITEMS) {
+    return res.status(400).json({ error: "Invalid items list" });
+  }
+
+  // Recompute items and totals strictly from canonical server-side catalog
+  const validatedItems = [];
+  let subtotal = 0;
+
+  for (const item of rawItems) {
+    if (!item || typeof item !== "object") {
+      return res.status(400).json({ error: "Invalid item entry" });
+    }
+    const productId = typeof item.id === "string" ? item.id.trim() : "";
+    const catalogProduct = Object.prototype.hasOwnProperty.call(PRODUCTS, productId)
+      ? PRODUCTS[productId]
+      : null;
+
+    if (!catalogProduct) {
+      return res.status(400).json({ error: "Unknown product in order" });
+    }
+
+    const qty = Number(item.qty);
+    if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_ITEM) {
+      return res.status(400).json({ error: "Invalid item quantity" });
+    }
+
+    const requestedColor = sanitizeText(item.color, 40);
+    const color =
+      requestedColor && catalogProduct.colors.includes(requestedColor)
+        ? requestedColor
+        : catalogProduct.colors[0] || "";
+
+    subtotal += catalogProduct.price * qty;
+    validatedItems.push({
+      id: catalogProduct.id,
+      name: catalogProduct.name,
+      color,
+      price: catalogProduct.price,
+      qty
+    });
+  }
+
+  const shippingCost = SHIPPING_RATES[governorate];
+  const totalAmount = subtotal + shippingCost;
+  const orderRef = generateOrderRef();
+
+  const orderRecord = {
+    order_ref: orderRef,
+    customer_name: customerName,
+    customer_phone: customerPhone,
+    governorate,
+    address,
+    notes: notes || null,
+    items: validatedItems,
+    subtotal,
+    shipping_cost: shippingCost,
+    total_amount: totalAmount,
+    payment_method: PAYMENT_METHOD,
+    status: "pending"
+  };
+
   try {
-    const order = req.body || {};
-    const {
-      orderId,
-      customerName,
-      customerPhone,
-      governorate,
-      address,
-      notes,
-      items,
+    const dbRes = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+      method: "POST",
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify(orderRecord)
+    });
+
+    if (!dbRes.ok) {
+      const dbErrText = await dbRes.text();
+      console.error("api/send-order Supabase insert error:", dbRes.status, dbErrText);
+      return res.status(502).json({ error: "Failed to save order" });
+    }
+
+    const inserted = await dbRes.json();
+    const saved = Array.isArray(inserted) ? inserted[0] : inserted;
+    const savedId = saved && saved.id !== undefined ? saved.id : null;
+    const savedOrderRef = (saved && saved.order_ref) || orderRef;
+
+    let notified = false;
+    if (botToken && chatId) {
+      const waPhone = customerPhone.startsWith("0") ? `2${customerPhone}` : customerPhone;
+      const itemsLines = validatedItems
+        .map((item) => {
+          const colorPart = item.color ? ` (${item.color})` : "";
+          return `• ${item.name}${colorPart} × ${item.qty} = ${item.price * item.qty} جنيها`;
+        })
+        .join("\n");
+
+      const lines = [
+        `🛍️ طلب جديد من متجر الحفناوى (#${savedOrderRef})`,
+        `━━━━━━━━━━━━━━━━━━`,
+        `👤 العميل: ${customerName}`,
+        `📱 الموبايل: ${customerPhone}`,
+        `💬 واتساب العميل: https://wa.me/${waPhone}`,
+        `📍 المحافظة: ${governorate}`,
+        `🏠 العنوان: ${address}`
+      ];
+
+      if (notes) {
+        lines.push(`📝 ملاحظات: ${notes}`);
+      }
+
+      lines.push(
+        `━━━━━━━━━━━━━━━━━━`,
+        `📦 المنتجات:`,
+        itemsLines,
+        `━━━━━━━━━━━━━━━━━━`,
+        `💵 سعر المنتجات: ${subtotal} جنيها`,
+        `🚚 مصاريف الشحن: ${shippingCost} جنيها`,
+        `💰 الإجمالي المطلوب: ${totalAmount} جنيها`,
+        `💳 الدفع: ${PAYMENT_METHOD}`
+      );
+
+      try {
+        const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: lines.join("\n"),
+            disable_web_page_preview: true
+          })
+        });
+        const tgData = await tgRes.json();
+        if (tgRes.ok && tgData && tgData.ok) {
+          notified = true;
+        } else {
+          console.error("api/send-order Telegram error:", tgRes.status, tgData);
+        }
+      } catch (tgErr) {
+        console.error("api/send-order Telegram exception:", tgErr);
+      }
+    } else {
+      console.error("api/send-order: Missing Telegram environment variable(s)");
+    }
+
+    return res.status(200).json({
+      ok: true,
+      id: savedId,
+      order_ref: savedOrderRef,
       subtotal,
       shippingCost,
       totalAmount,
-      paymentMethod
-    } = order;
-
-    if (!customerName || !customerPhone || !Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({ error: "Invalid order payload" });
-    }
-
-    const digitsOnly = String(customerPhone).replace(/\D/g, "");
-    const waPhone = digitsOnly.startsWith("0") ? `2${digitsOnly}` : digitsOnly;
-
-    const itemsLines = items
-      .map((item) => {
-        const colorPart = item.color ? ` (${item.color})` : "";
-        return `• ${item.name}${colorPart} × ${item.qty} = ${Number(item.price) * Number(item.qty)} جنيها`;
-      })
-      .join("\n");
-
-    const lines = [
-      `🛍️ طلب جديد من متجر الحفناوى ${orderId ? `(#${orderId})` : ""}`,
-      `━━━━━━━━━━━━━━━━━━`,
-      `👤 العميل: ${customerName}`,
-      `📱 الموبايل: ${customerPhone}`,
-      `💬 واتساب العميل: https://wa.me/${waPhone}`,
-      `📍 المحافظة: ${governorate || "-"}`,
-      `🏠 العنوان: ${address || "-"}`
-    ];
-
-    if (notes) {
-      lines.push(`📝 ملاحظات: ${notes}`);
-    }
-
-    lines.push(
-      `━━━━━━━━━━━━━━━━━━`,
-      `📦 المنتجات:`,
-      itemsLines,
-      `━━━━━━━━━━━━━━━━━━`,
-      `💵 سعر المنتجات: ${subtotal} جنيها`,
-      `🚚 مصاريف الشحن: ${shippingCost} جنيها`,
-      `💰 الإجمالي المطلوب: ${totalAmount} جنيها`,
-      `💳 الدفع: ${paymentMethod || "كاش عند الاستلام"}`
-    );
-
-    const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: lines.join("\n"),
-        disable_web_page_preview: true
-      })
+      notified
     });
-
-    const tgData = await tgRes.json();
-    if (!tgRes.ok || !tgData.ok) {
-      return res.status(502).json({ error: "Telegram API failed", details: tgData });
-    }
-
-    return res.status(200).json({ ok: true });
   } catch (err) {
-    return res.status(500).json({ error: "Server error", message: err.message });
+    console.error("api/send-order unexpected error:", err);
+    return res.status(500).json({ error: "Internal server error" });
   }
 };

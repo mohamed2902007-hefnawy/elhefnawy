@@ -1,28 +1,23 @@
 const crypto = require("crypto");
 
 function safeCompare(a, b) {
-  const bufA = Buffer.from(String(a || ""), "utf8");
-  const bufB = Buffer.from(String(b || ""), "utf8");
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+  const hashA = crypto.createHash("sha256").update(String(a || ""), "utf8").digest();
+  const hashB = crypto.createHash("sha256").update(String(b || ""), "utf8").digest();
+  return crypto.timingSafeEqual(hashA, hashB);
 }
 
+const VALID_ID_REGEX = /^(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
 module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store, private");
+
   const expectedPassword = process.env.INVOICES_PASSWORD;
   const supabaseUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
   const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
-  const missingVars = [];
-  if (!expectedPassword) missingVars.push("INVOICES_PASSWORD");
-  if (!supabaseUrl) missingVars.push("SUPABASE_URL");
-  if (!serviceRoleKey) missingVars.push("SUPABASE_SERVICE_ROLE_KEY");
-
-  if (missingVars.length > 0) {
-    return res.status(500).json({
-      error: "Server credentials not configured",
-      missing: missingVars,
-      details: `Missing environment variable(s): ${missingVars.join(", ")}`
-    });
+  if (!expectedPassword || !supabaseUrl || !serviceRoleKey) {
+    console.error("api/invoices: Missing required environment variable(s)");
+    return res.status(500).json({ error: "Server configuration error" });
   }
 
   const providedPassword = req.headers["x-invoices-password"];
@@ -44,7 +39,8 @@ module.exports = async function handler(req, res) {
 
       if (!response.ok) {
         const text = await response.text();
-        return res.status(response.status).json({ error: "Failed to fetch orders", details: text });
+        console.error("api/invoices GET Supabase error:", response.status, text);
+        return res.status(502).json({ error: "Failed to fetch orders" });
       }
 
       const data = await response.json();
@@ -61,13 +57,13 @@ module.exports = async function handler(req, res) {
         }
       }
 
-      const { id } = body;
-      if (id === undefined || id === null || String(id).trim() === "") {
-        return res.status(400).json({ error: "Order id is required" });
+      const rawId = body && body.id !== undefined && body.id !== null ? String(body.id).trim() : "";
+      if (!rawId || !VALID_ID_REGEX.test(rawId)) {
+        return res.status(400).json({ error: "Valid order id is required" });
       }
 
       const response = await fetch(
-        `${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`,
+        `${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(rawId)}`,
         {
           method: "PATCH",
           headers: {
@@ -81,16 +77,22 @@ module.exports = async function handler(req, res) {
 
       if (!response.ok) {
         const text = await response.text();
-        return res.status(response.status).json({ error: "Failed to update order", details: text });
+        console.error("api/invoices PATCH Supabase error:", response.status, text);
+        return res.status(502).json({ error: "Failed to update order" });
       }
 
       const updated = await response.json();
       const record = Array.isArray(updated) ? updated[0] : updated;
-      return res.status(200).json({ ok: true, order: record || null });
+      if (!record) {
+        return res.status(404).json({ error: "Order not found" });
+      }
+      return res.status(200).json({ ok: true, order: record });
     }
 
+    res.setHeader("Allow", "GET, PATCH");
     return res.status(405).json({ error: "Method not allowed" });
   } catch (err) {
-    return res.status(500).json({ error: "Server error", message: err.message });
+    console.error("api/invoices unexpected error:", err);
+    return res.status(500).json({ error: "Internal server error" });
   }
 };

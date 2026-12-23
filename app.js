@@ -53,12 +53,15 @@
     }
 
     try {
-      const res = await fetch(`${getSupabaseUrl()}/rest/v1/reviews?select=*&order=created_at.desc`, {
-        headers: {
-          apikey: SITE_DATA.supabase.anonKey.trim(),
-          Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`
+      const res = await fetch(
+        `${getSupabaseUrl()}/rest/v1/reviews?select=id,product_id,author_name,rating,comment,created_at&order=created_at.desc&limit=100`,
+        {
+          headers: {
+            apikey: SITE_DATA.supabase.anonKey.trim(),
+            Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`
+          }
         }
-      });
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       state.reviews = Array.isArray(data) ? data : [];
@@ -96,34 +99,15 @@
       throw new Error(msg || `HTTP ${res.status}`);
     }
 
-    const inserted = await res.json();
-    const record = Array.isArray(inserted) ? inserted[0] : inserted;
-    if (record) {
-      state.reviews.unshift(record);
-    }
+    const record = {
+      product_id: productId,
+      author_name: authorName,
+      rating: Number(rating),
+      comment,
+      created_at: new Date().toISOString()
+    };
+    state.reviews.unshift(record);
     return record;
-  }
-
-  async function submitOrderToSupabase(orderPayload) {
-    if (!isSupabaseConfigured()) return null;
-
-    const res = await fetch(`${getSupabaseUrl()}/rest/v1/orders`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: SITE_DATA.supabase.anonKey.trim(),
-        Authorization: `Bearer ${SITE_DATA.supabase.anonKey.trim()}`,
-        Prefer: "return=minimal"
-      },
-      body: JSON.stringify(orderPayload)
-    });
-
-    if (!res.ok) {
-      const msg = await res.text();
-      throw new Error(msg || `HTTP ${res.status}`);
-    }
-
-    return orderPayload;
   }
 
   function getProductReviewStats(productId) {
@@ -191,7 +175,10 @@
     const container = document.getElementById("toastContainer");
     const toast = document.createElement("div");
     toast.className = "toast";
-    toast.innerHTML = `${ICONS.check}<span>${message}</span>`;
+    toast.innerHTML = ICONS.check;
+    const span = document.createElement("span");
+    span.textContent = message == null ? "" : String(message);
+    toast.appendChild(span);
     container.appendChild(toast);
     setTimeout(() => {
       toast.style.opacity = "0";
@@ -202,9 +189,12 @@
   }
 
   function escapeHtml(str) {
-    const div = document.createElement("div");
-    div.textContent = str;
-    return div.innerHTML;
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   // --- Brand Hydration ---
@@ -653,7 +643,7 @@
             </div>
             <div class="form-group">
               <label for="reviewCommentInput">رأيك في المنتج *</label>
-              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="3" maxlength="1000"></textarea>
+              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="5" maxlength="1000"></textarea>
             </div>
             <div class="field-error" id="reviewFormError" style="margin-bottom:8px;"></div>
             <button type="submit" class="btn btn-primary btn-sm" id="submitReviewBtn">نشر التقييم</button>
@@ -734,12 +724,12 @@
           errEl.textContent = "الموقع غير مربوط بقاعدة بيانات Supabase بعد.";
           return;
         }
-        if (author.length < 2) {
-          errEl.textContent = "يرجى كتابة اسمك (حرفين على الأقل).";
+        if (author.length < 2 || author.length > 80) {
+          errEl.textContent = "يرجى كتابة اسمك (من 2 إلى 80 حرفاً).";
           return;
         }
-        if (comment.length < 3) {
-          errEl.textContent = "يرجى كتابة تعليق واضح (3 أحرف على الأقل).";
+        if (comment.length < 5 || comment.length > 1000) {
+          errEl.textContent = "يرجى كتابة تعليق واضح (من 5 إلى 1000 حرف).";
           return;
         }
 
@@ -870,25 +860,27 @@
     document.getElementById("cartTotalValue").textContent = formatPrice(totalValue);
 
     body.innerHTML = state.cart
-      .map(
-        (item) => `
+      .map((item) => {
+        const canonical = SITE_DATA.products.find((p) => p.id === item.id);
+        const safeImg = escapeHtml(canonical ? canonical.image : "assets/hero.jpg");
+        return `
         <div class="cart-item">
-          <img src="${item.image}" alt="${escapeHtml(item.name)}" />
+          <img src="${safeImg}" alt="${escapeHtml(item.name)}" />
           <div>
             <div class="cart-item-title">${escapeHtml(item.name)}</div>
             <div class="cart-item-meta">${item.color ? `اللون: ${escapeHtml(item.color)} • ` : ""}${formatPrice(item.price)}</div>
             <div class="cart-item-bottom">
               <div class="cart-qty">
                 <button type="button" data-cart-dec="${escapeHtml(item.key)}" aria-label="تقليل">−</button>
-                <span>${item.qty}</span>
+                <span>${Number(item.qty) || 1}</span>
                 <button type="button" data-cart-inc="${escapeHtml(item.key)}" aria-label="زيادة">+</button>
               </div>
               <button type="button" class="cart-remove" data-cart-rem="${escapeHtml(item.key)}">حذف</button>
             </div>
           </div>
         </div>
-      `
-      )
+      `;
+      })
       .join("");
   }
 
@@ -1032,98 +1024,70 @@
         if (msg) valid = false;
       };
 
+      const cleanName = nameInput.value.trim();
       const cleanPhone = phoneInput.value.trim().replace(/\s+/g, "");
+      const cleanAddress = addressInput.value.trim();
+      const cleanNotes = notesInput.value.trim();
       const { governorate, shippingCost } = getShippingInfo();
 
-      setErr(nameInput, "errorCheckoutName", nameInput.value.trim().length < 3 ? "يرجى إدخال اسمك بالكامل" : "");
+      setErr(
+        nameInput,
+        "errorCheckoutName",
+        cleanName.length < 3 || cleanName.length > 80 ? "يرجى إدخال اسمك بالكامل (3 إلى 80 حرفاً)" : ""
+      );
       setErr(
         phoneInput,
         "errorCheckoutPhone",
-        cleanPhone.replace(/\D/g, "").length < 10 ? "يرجى إدخال رقم موبايل صحيح (11 رقم)" : ""
+        !/^01[0125]\d{8}$/.test(cleanPhone) ? "يرجى إدخال رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)" : ""
       );
       setErr(govSelect, "errorCheckoutGov", !governorate || shippingCost === null ? "يرجى اختيار المحافظة لحساب الشحن" : "");
       setErr(
         addressInput,
         "errorCheckoutAddress",
-        addressInput.value.trim().length < 8 ? "يرجى كتابة العنوان بالتفصيل (المنطقة والشارع ورقم العقار)" : ""
+        cleanAddress.length < 8 || cleanAddress.length > 300
+          ? "يرجى كتابة العنوان بالتفصيل (من 8 إلى 300 حرف)"
+          : ""
       );
 
       if (!valid) return;
 
-      const subtotal = getCheckoutItems().reduce((s, i) => s + i.price * i.qty, 0);
-      const totalAmount = subtotal + shippingCost;
-      const paymentMethod = SITE_DATA.shipping?.paymentMethod || "كاش عند الاستلام";
-      const orderRef = `HF-${Date.now().toString().slice(-5)}`;
-
       const itemsPayload = getCheckoutItems().map((item) => ({
         id: item.id,
-        name: item.name,
         color: item.color || "",
-        price: item.price,
-        qty: item.qty
+        qty: Number(item.qty) || 1
       }));
 
       submitBtn.disabled = true;
       submitBtn.textContent = "جاري تأكيد وإرسال الطلب...";
 
-      let supabaseOk = false;
-      let savedOrder = null;
+      let savedData = null;
       try {
-        savedOrder = await submitOrderToSupabase({
-          order_ref: orderRef,
-          customer_name: nameInput.value.trim(),
-          customer_phone: cleanPhone,
-          governorate,
-          address: addressInput.value.trim(),
-          notes: notesInput.value.trim() || null,
-          items: itemsPayload,
-          subtotal,
-          shipping_cost: shippingCost,
-          total_amount: totalAmount,
-          payment_method: paymentMethod,
-          status: "pending"
-        });
-        supabaseOk = true;
-      } catch (err) {
-        console.warn("Could not save order to Supabase:", err);
-      }
-
-      const returnedOrderId = savedOrder && savedOrder.id !== undefined ? savedOrder.id : null;
-      const returnedOrderRef = (savedOrder && savedOrder.order_ref) || orderRef;
-      const finalOrderIdForTelegram = returnedOrderRef || returnedOrderId;
-
-      let telegramOk = false;
-      try {
-        const tgRes = await fetch("/api/send-order", {
+        const orderRes = await fetch("/api/send-order", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            orderId: finalOrderIdForTelegram,
-            id: returnedOrderId,
-            order_ref: returnedOrderRef,
-            customerName: nameInput.value.trim(),
+            customerName: cleanName,
             customerPhone: cleanPhone,
             governorate,
-            address: addressInput.value.trim(),
-            notes: notesInput.value.trim() || null,
-            items: itemsPayload,
-            subtotal,
-            shippingCost,
-            totalAmount,
-            paymentMethod
+            address: cleanAddress,
+            notes: cleanNotes.slice(0, 500) || null,
+            items: itemsPayload
           })
         });
-        telegramOk = tgRes.ok;
+        if (!orderRes.ok) {
+          throw new Error(`HTTP ${orderRes.status}`);
+        }
+        savedData = await orderRes.json();
       } catch (err) {
-        console.warn("Could not send Telegram notification:", err);
-      }
-
-      if (!supabaseOk && !telegramOk) {
+        console.warn("Could not submit order:", err);
         submitBtn.disabled = false;
         submitBtn.innerHTML = `<span>تأكيد الطلب</span>`;
         showToast("تعذّر إرسال الطلب الآن، تأكد من الاتصال وحاول مرة أخرى");
         return;
       }
+
+      const returnedOrderId = savedData && savedData.id !== undefined ? savedData.id : null;
+      const returnedOrderRef = (savedData && savedData.order_ref) || "";
 
       const orderIdText = document.getElementById("checkoutOrderIdText");
       orderIdText.textContent =
@@ -1222,20 +1186,40 @@
         if (msg) valid = false;
       };
 
-      setErr(name, "errorName", name.value.trim().length < 2 ? "يرجى إدخال اسمك الكامل" : "");
+      const cleanContactName = name.value.trim();
+      const cleanContactEmail = email.value.trim();
+      const cleanContactPhone = phone.value.trim();
+      const cleanContactMessage = message.value.trim();
+
+      setErr(
+        name,
+        "errorName",
+        cleanContactName.length < 2 || cleanContactName.length > 80
+          ? "يرجى إدخال اسمك الكامل (2 إلى 80 حرفاً)"
+          : ""
+      );
       setErr(
         email,
         "errorEmail",
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? "يرجى إدخال بريد إلكتروني صحيح" : ""
+        cleanContactEmail.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanContactEmail)
+          ? "يرجى إدخال بريد إلكتروني صحيح"
+          : ""
       );
       setErr(
         phone,
         "errorPhone",
-        phone.value.trim() && phone.value.trim().replace(/\D/g, "").length < 8
-          ? "رقم الجوال غير مكتمل"
+        cleanContactPhone &&
+          (cleanContactPhone.replace(/\D/g, "").length < 8 || cleanContactPhone.length > 20)
+          ? "رقم الجوال غير صحيح"
           : ""
       );
-      setErr(message, "errorMessage", message.value.trim().length < 10 ? "يرجى كتابة رسالة واضحة (10 أحرف على الأقل)" : "");
+      setErr(
+        message,
+        "errorMessage",
+        cleanContactMessage.length < 10 || cleanContactMessage.length > 2000
+          ? "يرجى كتابة رسالة واضحة (من 10 إلى 2000 حرف)"
+          : ""
+      );
 
       if (!valid) return;
 

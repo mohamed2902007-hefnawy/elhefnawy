@@ -1,0 +1,15 @@
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Vercel deployment metadata
+.vercel
+
+# Dependencies
+node_modules
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
