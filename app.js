@@ -1083,6 +1083,7 @@
       let supabaseOk = false;
       try {
         await submitOrderToSupabase({
+          order_ref: orderRef,
           customer_name: nameInput.value.trim(),
           customer_phone: cleanPhone,
           governorate,
@@ -1204,7 +1205,7 @@
     const form = document.getElementById("contactForm");
     const success = document.getElementById("contactSuccess");
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
 
       const name = document.getElementById("contactName");
@@ -1265,14 +1266,39 @@
         lines.push(`الإجمالي التقديري: ${formatPrice(total)}`);
       }
 
-      const whatsappUrl = `https://wa.me/${SITE_DATA.brand.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
-      document.getElementById("whatsappRetryLink").href = whatsappUrl;
-      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const btnLabel = submitBtn.querySelector("span");
+      submitBtn.disabled = true;
+      btnLabel.textContent = "جاري الإرسال...";
+
+      try {
+        const res = await fetch(`https://formsubmit.co/ajax/${SITE_DATA.brand.email}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            _subject: `${subject} - رسالة من موقع ${SITE_DATA.brand.name}`,
+            name: name.value.trim(),
+            email: email.value.trim(),
+            message: lines.join("\n")
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || String(data.success) !== "true") {
+          throw new Error(data.message || `HTTP ${res.status}`);
+        }
+      } catch (err) {
+        console.warn("Could not send contact email:", err);
+        showToast("تعذّر إرسال الرسالة الآن، حاول مرة أخرى");
+        return;
+      } finally {
+        submitBtn.disabled = false;
+        btnLabel.textContent = "إرسال الرسالة";
+      }
 
       form.style.display = "none";
       document.getElementById("inquirySummaryBox").classList.add("hidden");
       success.classList.add("visible");
-      showToast("تم تجهيز رسالتك وفتح واتساب");
+      showToast("تم إرسال رسالتك بنجاح");
 
       if (state.inquiryAttached) {
         state.inquiryAttached = false;
