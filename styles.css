@@ -9,7 +9,7 @@
   --surface-hover: #ece7df;
   --ink: #181715;
   --ink-soft: #54504a;
-  --ink-muted: #847e75;
+  --ink-muted: #6b655c;
   --border: rgba(24, 23, 21, 0.09);
   --border-strong: rgba(24, 23, 21, 0.16);
 
@@ -447,8 +447,12 @@ p {
   gap: 8px;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--accent);
+  color: #8c5e35;
   margin-bottom: 10px;
+}
+
+[data-theme="dark"] .section-kicker {
+  color: var(--accent);
 }
 
 .section-kicker::before {
@@ -1568,6 +1572,7 @@ textarea.form-control {
   height: 17px;
 }
 
+.footer-col h3,
 .footer-col h4 {
   font-size: 1rem;
   margin-bottom: 16px;

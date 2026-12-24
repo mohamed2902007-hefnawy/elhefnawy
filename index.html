@@ -97,11 +97,12 @@
           </svg>
         </button>
 
-        <button class="icon-btn" id="cartToggleBtn" type="button" aria-label="قائمة الطلبات">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button class="icon-btn" id="cartToggleBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" stroke-linejoin="round" />
             <path d="M3 6h18M16 10a4 4 0 0 1-8 0" stroke-linecap="round" />
           </svg>
+          <span class="sr-only">قائمة الطلبات</span>
           <span class="badge-count hidden" id="cartCountBadge">0</span>
         </button>
 
@@ -577,7 +578,7 @@
         </div>
 
         <div class="footer-col">
-          <h4>روابط سريعة</h4>
+          <h3>روابط سريعة</h3>
           <ul class="footer-links">
             <li><a href="#home" data-route="home">الرئيسية</a></li>
             <li><a href="#products" data-route="products">المنتجات</a></li>
@@ -586,7 +587,7 @@
         </div>
 
         <div class="footer-col">
-          <h4>الأقسام</h4>
+          <h3>الأقسام</h3>
           <ul class="footer-links" id="footerCategoriesLinks"></ul>
         </div>
       </div>
@@ -601,7 +602,7 @@
   <div class="backdrop" id="backdrop"></div>
 
   <!-- Product Detail Modal -->
-  <div class="product-modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="product-modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-label="تفاصيل المنتج والطلب">
     <button type="button" class="modal-close" id="modalCloseBtn" aria-label="إغلاق">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
         <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
