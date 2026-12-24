@@ -12,7 +12,7 @@ create table if not exists public.reviews (
   product_id text not null check (char_length(trim(product_id)) >= 1 and char_length(product_id) <= 80),
   author_name text not null check (char_length(trim(author_name)) >= 2 and char_length(author_name) <= 80),
   rating integer not null check (rating >= 1 and rating <= 5),
-  comment text not null check (char_length(trim(comment)) >= 5 and char_length(comment) <= 1000),
+  comment text not null check (char_length(trim(comment)) >= 1 and char_length(comment) <= 1000),
   created_at timestamp with time zone default now() not null
 );
 
@@ -34,7 +34,7 @@ create policy "Public can insert reviews"
     and rating >= 1 and rating <= 5
     and char_length(trim(author_name)) >= 2
     and char_length(author_name) <= 80
-    and char_length(trim(comment)) >= 5
+    and char_length(trim(comment)) >= 1
     and char_length(comment) <= 1000
   );
 

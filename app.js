@@ -649,7 +649,7 @@
             </div>
             <div class="form-group">
               <label for="reviewCommentInput">رأيك في المنتج *</label>
-              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required minlength="5" maxlength="1000"></textarea>
+              <textarea id="reviewCommentInput" class="form-control" style="min-height:86px;" placeholder="شارك تجربتك الحقيقية مع هذا المنتج..." required maxlength="1000"></textarea>
             </div>
             <div class="field-error" id="reviewFormError" style="margin-bottom:8px;"></div>
             <button type="submit" class="btn btn-primary btn-sm" id="submitReviewBtn">نشر التقييم</button>
@@ -736,8 +736,12 @@
           errEl.textContent = "يرجى كتابة اسمك (من 2 إلى 80 حرفاً).";
           return;
         }
-        if (comment.length < 5 || comment.length > 1000) {
-          errEl.textContent = "يرجى كتابة تعليق واضح (من 5 إلى 1000 حرف).";
+        if (!comment.trim()) {
+          errEl.textContent = "يرجى كتابة تعليقك.";
+          return;
+        }
+        if (comment.length > 1000) {
+          errEl.textContent = "الحد الأقصى للتعليق هو 1000 حرف.";
           return;
         }
 
