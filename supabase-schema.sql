@@ -51,6 +51,7 @@ create table if not exists public.orders (
   order_ref text not null unique,
   customer_name text not null check (char_length(trim(customer_name)) >= 3 and char_length(customer_name) <= 80),
   customer_phone text not null check (char_length(trim(customer_phone)) >= 10 and char_length(customer_phone) <= 20),
+  alt_phone text,
   governorate text not null check (char_length(trim(governorate)) >= 2 and char_length(governorate) <= 40),
   address text not null check (char_length(trim(address)) >= 8 and char_length(address) <= 300),
   notes text check (notes is null or char_length(notes) <= 500),

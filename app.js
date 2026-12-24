@@ -1014,6 +1014,7 @@
 
       const nameInput = document.getElementById("checkoutName");
       const phoneInput = document.getElementById("checkoutPhone");
+      const altPhoneInput = document.getElementById("checkoutAltPhone");
       const addressInput = document.getElementById("checkoutAddress");
       const notesInput = document.getElementById("checkoutNotes");
       const submitBtn = document.getElementById("submitCheckoutBtn");
@@ -1028,6 +1029,7 @@
 
       const cleanName = nameInput.value.trim();
       const cleanPhone = phoneInput.value.trim().replace(/\s+/g, "");
+      const cleanAltPhone = altPhoneInput.value.trim().replace(/\s+/g, "");
       const cleanAddress = addressInput.value.trim();
       const cleanNotes = notesInput.value.trim();
       const { governorate, shippingCost } = getShippingInfo();
@@ -1042,6 +1044,13 @@
         "errorCheckoutPhone",
         !/^01[0125]\d{8}$/.test(cleanPhone) ? "يرجى إدخال رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)" : ""
       );
+      let altPhoneErr = "";
+      if (!/^01[0125][0-9]{8}$/.test(cleanAltPhone)) {
+        altPhoneErr = "يرجى إدخال رقم هاتف بديل مصري صحيح (11 رقم يبدأ بـ 01)";
+      } else if (cleanAltPhone === cleanPhone) {
+        altPhoneErr = "يجب أن يكون رقم الهاتف البديل مختلفاً عن رقم الموبايل الأساسي";
+      }
+      setErr(altPhoneInput, "errorCheckoutAltPhone", altPhoneErr);
       setErr(govSelect, "errorCheckoutGov", !governorate || shippingCost === null ? "يرجى اختيار المحافظة لحساب الشحن" : "");
       setErr(
         addressInput,
@@ -1070,6 +1079,7 @@
           body: JSON.stringify({
             customerName: cleanName,
             customerPhone: cleanPhone,
+            alt_phone: cleanAltPhone,
             governorate,
             address: cleanAddress,
             notes: cleanNotes.slice(0, 500) || null,

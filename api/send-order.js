@@ -54,6 +54,8 @@ module.exports = async function handler(req, res) {
   const customerName = sanitizeText(body.customerName, 80);
   const rawPhone = typeof body.customerPhone === "string" ? body.customerPhone : "";
   const customerPhone = rawPhone.replace(/\s+/g, "");
+  const rawAltPhone = typeof body.alt_phone === "string" ? body.alt_phone : "";
+  const altPhone = rawAltPhone.replace(/\s+/g, "");
   const governorate = sanitizeText(body.governorate, 40);
   const address = sanitizeText(body.address, 300);
   const notes = sanitizeText(body.notes, 500);
@@ -64,6 +66,12 @@ module.exports = async function handler(req, res) {
   }
   if (!EGYPT_PHONE_REGEX.test(customerPhone)) {
     return res.status(400).json({ error: "Invalid phone number" });
+  }
+  if (!EGYPT_PHONE_REGEX.test(altPhone)) {
+    return res.status(400).json({ error: "Invalid alternative phone number" });
+  }
+  if (altPhone === customerPhone) {
+    return res.status(400).json({ error: "Alternative phone number must differ from primary phone number" });
   }
   if (!Object.prototype.hasOwnProperty.call(SHIPPING_RATES, governorate)) {
     return res.status(400).json({ error: "Invalid governorate" });
@@ -121,6 +129,7 @@ module.exports = async function handler(req, res) {
     order_ref: orderRef,
     customer_name: customerName,
     customer_phone: customerPhone,
+    alt_phone: altPhone,
     governorate,
     address,
     notes: notes || null,
@@ -170,6 +179,7 @@ module.exports = async function handler(req, res) {
         `━━━━━━━━━━━━━━━━━━`,
         `👤 العميل: ${customerName}`,
         `📱 الموبايل: ${customerPhone}`,
+        `📞 رقم بديل: ${altPhone}`,
         `💬 واتساب العميل: https://wa.me/${waPhone}`,
         `📍 المحافظة: ${governorate}`,
         `🏠 العنوان: ${address}`
