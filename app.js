@@ -304,7 +304,7 @@
     return `
       <article class="product-card reveal">
         <div class="product-media" data-open-product="${product.id}">
-          <img src="${product.image}" alt="${escapeHtml(product.name)}" loading="lazy" />
+          <img src="${product.image}" alt="${escapeHtml(product.name)}" width="400" height="400" loading="lazy" decoding="async" />
           ${badgeHtml}
           <div class="product-quick-overlay">
             <button type="button" class="quick-action-btn" data-open-product="${product.id}">
@@ -322,7 +322,7 @@
             <span>${escapeHtml(product.categoryLabel)}</span>
             ${ratingHtml}
           </div>
-          <h3 class="product-title" data-open-product="${product.id}">${escapeHtml(product.name)}</h3>
+          <h2 class="product-title" data-open-product="${product.id}">${escapeHtml(product.name)}</h2>
           <p class="product-subtitle">${escapeHtml(product.subtitle)}</p>
           <div class="product-colors">${colorsHtml}</div>
           <div class="product-footer">
@@ -475,9 +475,11 @@
 
     if (list.length === 0) {
       grid.innerHTML = "";
+      grid.classList.add("is-empty");
       empty.style.display = "block";
       countLabel.textContent = "لا توجد منتجات مطابقة";
     } else {
+      grid.classList.remove("is-empty");
       empty.style.display = "none";
       grid.innerHTML = list.map(buildProductCard).join("");
       countLabel.textContent = `عرض ${list.length} من أصل ${SITE_DATA.products.length} منتجات`;
