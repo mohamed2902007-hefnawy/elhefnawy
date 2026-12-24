@@ -274,7 +274,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                   <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                <span>دفع آمن كاش عند الاستلام مع إمكانية الاسترجاع خلال يومين</span>
+                <span>دفع آمن كاش عند الاستلام مع إمكانية الاسترجاع خلال 48 ساعة</span>
               </li>
               <li>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -305,8 +305,8 @@
                   <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
-              <h3>استرجاع خلال يومين</h3>
-              <p>يمكنك استبدال أو استرجاع أي منتج بحالته الأصلية خلال يومين من تاريخ الاستلام بكل سهولة.</p>
+              <h3>استرجاع خلال 48 ساعة</h3>
+              <p>يمكنك استبدال أو استرجاع أي منتج بحالته الأصلية خلال 48 ساعة من تاريخ الاستلام بكل سهولة.</p>
             </article>
             <article class="feature-card reveal">
               <div class="feature-icon">
@@ -686,6 +686,7 @@
 
       <div class="footer-bottom">
         <span>© <span id="footerYear">2026</span> <span id="footerBrandCopy">الحفناوى</span>. جميع الحقوق محفوظة.</span>
+        <button type="button" class="footer-policy-btn" id="openReturnPolicyBtn">سياسة الاستبدال والاسترجاع</button>
       </div>
     </div>
   </footer>
@@ -825,6 +826,28 @@
       <button type="button" class="btn btn-secondary btn-sm btn-block" id="clearCartBtn">إفراغ القائمة</button>
     </div>
   </aside>
+
+  <!-- Return Policy Modal -->
+  <div class="product-modal policy-modal" id="returnPolicyModal" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="returnPolicyModalTitle">
+    <button type="button" class="modal-close" id="returnPolicyCloseBtn" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+      </svg>
+    </button>
+    <div class="policy-body">
+      <h2 class="modal-title policy-title" id="returnPolicyModalTitle">سياسة الاستبدال والاسترجاع</h2>
+      <p class="policy-intro">نحرص على رضاك التام عن مشترياتك، لذا نوفر لك إمكانية الاستبدال أو الاسترجاع وفقاً للشروط التالية:</p>
+      <ul class="policy-list">
+        <li><strong>مدة الطلب:</strong> يمكنك طلب الاستبدال أو الاسترجاع خلال 48 ساعة من تاريخ استلام الطلب.</li>
+        <li><strong>حالة المنتج:</strong> يشترط أن يكون المنتج بحالته الأصلية تماماً، غير مستخدم، وفي عبوته الأصلية مع جميع ملحقاته.</li>
+        <li><strong>حالات الاسترجاع المجاني:</strong> في حال وجود عيب صناعة أو تلف ناتج عن الشحن أو استلام منتج خاطئ، نتحمل تكلفة الشحن بالكامل ويتم استبدال المنتج أو رد قيمته كاملة.</li>
+        <li><strong>الاسترجاع لغير وجود عيب:</strong> في حال الرغبة في الاسترجاع أو الاسترجاع دون وجود عيب في المنتج، يتحمل العميل مصاريف الشحن ذهاباً وإياباً.</li>
+        <li><strong>الاستثناءات:</strong> حفاظاً على السلامة العامة، لا يُقبل استرجاع منتجات العناية الشخصية أو السماعات بعد فتح غلافها إلا في حال وجود عيب صناعة.</li>
+        <li><strong>استرداد المبلغ:</strong> يتم رد قيمة الطلب عبر (إنستاباي / المحافظ الإلكترونية) خلال 3 إلى 5 أيام عمل من تاريخ استلام المنتج المرتجع وفحصه والتأكد من حالته.</li>
+      </ul>
+      <p class="policy-note"><strong>لطلب الاسترجاع:</strong> تواصل معنا عبر واتساب أو البريد الإلكتروني مع إرسال رقم الطلب وصورة واضحة للمنتج.</p>
+    </div>
+  </div>
 
   <!-- Global Search Modal -->
   <div class="search-modal" id="searchModal" role="dialog" aria-modal="true" aria-label="بحث سريع">

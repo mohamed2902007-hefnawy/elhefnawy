@@ -1157,10 +1157,18 @@
       .join("");
   }
 
+  function openReturnPolicyModal() {
+    closeAllOverlays();
+    document.getElementById("backdrop").classList.add("open");
+    document.getElementById("returnPolicyModal")?.classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+
   function closeAllOverlays() {
     document.getElementById("backdrop").classList.remove("open");
     document.getElementById("productModal").classList.remove("open");
     document.getElementById("checkoutModal")?.classList.remove("open");
+    document.getElementById("returnPolicyModal")?.classList.remove("open");
     document.getElementById("cartDrawer").classList.remove("open");
     document.getElementById("searchModal").classList.remove("open");
     document.body.style.overflow = "";
@@ -1410,6 +1418,8 @@
     document.getElementById("cartToggleBtn").addEventListener("click", openCartDrawer);
     document.getElementById("drawerCloseBtn").addEventListener("click", closeAllOverlays);
     document.getElementById("modalCloseBtn").addEventListener("click", closeAllOverlays);
+    document.getElementById("openReturnPolicyBtn")?.addEventListener("click", openReturnPolicyModal);
+    document.getElementById("returnPolicyCloseBtn")?.addEventListener("click", closeAllOverlays);
     document.getElementById("backdrop").addEventListener("click", closeAllOverlays);
     document.getElementById("searchToggleBtn").addEventListener("click", openSearchModal);
 
