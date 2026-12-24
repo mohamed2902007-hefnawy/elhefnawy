@@ -246,6 +246,7 @@
           o.order_ref,
           o.customer_name,
           o.customer_phone,
+          o.alt_phone,
           o.governorate,
           o.address
         ]
@@ -292,6 +293,7 @@
             .join("");
 
     const orderRefDisplay = order.order_ref ? order.order_ref : "—";
+    const altPhone = order.alt_phone ? String(order.alt_phone).trim() : "";
     const notesText = order.notes ? escapeHtml(order.notes) : "لا توجد ملاحظات إضافية";
 
     return `
@@ -326,6 +328,7 @@
             <h3>بيانات العميل</h3>
             <div class="info-row"><strong>الاسم:</strong><span>${escapeHtml(order.customer_name || "—")}</span></div>
             <div class="info-row"><strong>رقم الهاتف:</strong><span dir="ltr">${escapeHtml(order.customer_phone || "—")}</span></div>
+            ${altPhone ? `<div class="info-row"><strong>رقم بديل:</strong><span dir="ltr">${escapeHtml(altPhone)}</span></div>` : ""}
             <div class="info-row"><strong>المحافظة:</strong><span>${escapeHtml(order.governorate || "—")}</span></div>
             <div class="info-row"><strong>العنوان:</strong><span>${escapeHtml(order.address || "—")}</span></div>
           </div>

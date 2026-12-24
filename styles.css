@@ -2480,6 +2480,28 @@ textarea.form-control {
   }
 }
 
+@media (max-width: 768px) {
+  .testimonials-grid,
+  .reviews-list {
+    height: auto;
+    min-height: unset;
+    gap: 14px;
+  }
+
+  .testimonial-card,
+  .review-card {
+    height: auto;
+    min-height: unset;
+    padding: 16px 18px;
+    gap: 10px;
+  }
+
+  .testimonial-text {
+    flex: 0 0 auto;
+    line-height: 1.65;
+  }
+}
+
 @media (max-width: 600px) {
   .section {
     padding: 58px 0;
@@ -2504,7 +2526,8 @@ textarea.form-control {
   }
 
   .testimonials-grid {
-    min-height: 660px;
+    height: auto;
+    min-height: unset;
   }
 
   .products-grid.products-grid-3 {
