@@ -625,6 +625,10 @@
               استفسر عن المنتج
             </button>
           </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--border); font-size:0.83rem; color:var(--ink-muted);">
+            <span>استبدال أو استرجاع خلال 48 ساعة من الاستلام</span>
+            <button type="button" class="footer-policy-btn" id="modalReturnPolicyBtn" style="font-size:0.83rem;">سياسة الاستبدال والاسترجاع</button>
+          </div>
         </div>
 
         <div class="reviews-section">
@@ -699,6 +703,8 @@
       document.getElementById("contactSubject").value = "استفسار عن منتج";
       document.getElementById("contactMessage").focus();
     });
+
+    document.getElementById("modalReturnPolicyBtn")?.addEventListener("click", openReturnPolicyModal);
 
     const starPicker = document.getElementById("modalStarPicker");
     if (starPicker) {
