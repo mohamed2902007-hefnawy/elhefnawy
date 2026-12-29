@@ -1686,27 +1686,6 @@ textarea.form-control {
   color: var(--accent);
 }
 
-.newsletter-form {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.newsletter-form input {
-  flex: 1;
-  min-width: 0;
-  padding: 11px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
-  font-size: 0.88rem;
-  outline: none;
-}
-
-.newsletter-form input:focus {
-  border-color: var(--accent);
-}
-
 .footer-bottom {
   display: flex;
   align-items: center;
@@ -2552,10 +2531,6 @@ textarea.form-control {
 
   .sort-select {
     width: 100%;
-  }
-
-  .newsletter-form {
-    flex-direction: column;
   }
 
   .product-quick-overlay {

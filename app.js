@@ -846,8 +846,8 @@
   }
 
   function renderCart() {
-    const totalCount = state.cart.reduce((sum, i) => sum + i.qty, 0);
-    const totalValue = state.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const totalCount = state.cart.reduce((sum, i) => sum + (Number(i.qty) || 1), 0);
+    const totalValue = state.cart.reduce((sum, i) => sum + i.price * (Number(i.qty) || 1), 0);
 
     const badge = document.getElementById("cartCountBadge");
     badge.textContent = totalCount;
@@ -907,7 +907,7 @@
     const lines = getInquiryItems().map(
       (i) => `• ${escapeHtml(i.name)}${i.color ? ` (${escapeHtml(i.color)})` : ""} — الكمية: ${Number(i.qty) || 1}`
     );
-    const total = getInquiryItems().reduce((s, i) => s + i.price * i.qty, 0);
+    const total = getInquiryItems().reduce((s, i) => s + i.price * (Number(i.qty) || 1), 0);
     content.innerHTML = `${lines.join("<br>")}<div style="margin-top:6px; font-weight:700;">الإجمالي التقديري: ${formatPrice(total)}</div>`;
     box.classList.remove("hidden");
   }
@@ -946,7 +946,7 @@
       })
       .join("<br>");
 
-    const subtotal = getCheckoutItems().reduce((s, i) => s + i.price * i.qty, 0);
+    const subtotal = getCheckoutItems().reduce((s, i) => s + i.price * (Number(i.qty) || 1), 0);
     const { governorate, shippingCost } = getShippingInfo();
 
     const shippingLine =
@@ -1274,9 +1274,10 @@
         lines.push("المنتجات المرفقة:");
         getInquiryItems().forEach((item) => {
           const colorPart = item.color ? ` (${item.color})` : "";
-          lines.push(`- ${item.name}${colorPart} × ${item.qty} = ${formatPrice(item.price * item.qty)}`);
+          const qty = Number(item.qty) || 1;
+          lines.push(`- ${item.name}${colorPart} × ${qty} = ${formatPrice(item.price * qty)}`);
         });
-        const total = getInquiryItems().reduce((s, i) => s + i.price * i.qty, 0);
+        const total = getInquiryItems().reduce((s, i) => s + i.price * (Number(i.qty) || 1), 0);
         lines.push(`الإجمالي التقديري: ${formatPrice(total)}`);
       }
 

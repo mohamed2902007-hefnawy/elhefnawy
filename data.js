@@ -20,7 +20,7 @@ const SITE_DATA = {
   },
 
   /**
-   * إعداد قاعدة البيانات المجانية (Supabase) لحفظ التقييمات والطلبات والنشرة البريدية
+   * إعداد قاعدة البيانات المجانية (Supabase) لحفظ التقييمات والطلبات
    */
   supabase: {
     url: "https://cxvkqpqyjlucdzwfwlwr.supabase.co",

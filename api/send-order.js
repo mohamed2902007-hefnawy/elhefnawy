@@ -145,7 +145,7 @@ module.exports = async function handler(req, res) {
 
     totalQty += qty;
     if (totalQty > MAX_TOTAL_QTY) {
-      return res.status(400).json({ error: "Order total quantity exceeds maximum limit" });
+      return res.status(400).json({ error: "الحد الأقصى للطلب الواحد عبر الموقع هو 20 قطعة. للكميات الأكبر أو طلبات الجملة، يرجى التواصل معنا مباشرة." });
     }
 
     const requestedColor = sanitizeText(item.color, 40);
