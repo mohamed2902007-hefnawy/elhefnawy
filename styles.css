@@ -1056,25 +1056,18 @@ main {
 }
 
 .story-split {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 48px;
-  align-items: center;
+  max-width: 768px;
+  margin: 0 auto;
+  text-align: center;
 }
 
-.story-image {
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-  aspect-ratio: 4 / 3.2;
+.story-split .section-kicker {
+  justify-content: center;
 }
 
-.story-image img {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 4 / 3.2;
-  object-fit: cover;
+.story-split .section-subtitle {
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .story-list {
@@ -1083,12 +1076,14 @@ main {
   margin: 24px 0 32px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 12px;
 }
 
 .story-list li {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   color: var(--ink-soft);
   font-weight: 500;
@@ -2428,7 +2423,6 @@ textarea.form-control {
 
 @media (max-width: 920px) {
   .hero-grid,
-  .story-split,
   .contact-grid,
   .modal-grid {
     grid-template-columns: 1fr;
