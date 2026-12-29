@@ -7,6 +7,35 @@ function safeCompare(a, b) {
 }
 
 const VALID_ID_REGEX = /^(?:\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const RATE_LIMIT_MAX_FAILURES = 10;
+
+const failedAuthStore = new Map();
+
+function getClientIp(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim();
+  }
+  return (req.socket && req.socket.remoteAddress) || "unknown";
+}
+
+function getRecentFailures(ip) {
+  const windowStart = Date.now() - RATE_LIMIT_WINDOW_MS;
+  const recent = (failedAuthStore.get(ip) || []).filter((ts) => ts > windowStart);
+  if (recent.length > 0) {
+    failedAuthStore.set(ip, recent);
+  } else {
+    failedAuthStore.delete(ip);
+  }
+  return recent;
+}
+
+function recordAuthFailure(ip) {
+  const recent = getRecentFailures(ip);
+  recent.push(Date.now());
+  failedAuthStore.set(ip, recent);
+}
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, private");
@@ -20,10 +49,18 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: "Server configuration error" });
   }
 
+  const clientIp = getClientIp(req);
+  if (getRecentFailures(clientIp).length >= RATE_LIMIT_MAX_FAILURES) {
+    return res.status(429).json({ error: "Too many failed attempts. Try again later." });
+  }
+
   const providedPassword = req.headers["x-invoices-password"];
   if (!providedPassword || !safeCompare(providedPassword, expectedPassword)) {
+    recordAuthFailure(clientIp);
     return res.status(401).json({ error: "Unauthorized" });
   }
+
+  failedAuthStore.delete(clientIp);
 
   const supabaseHeaders = {
     apikey: serviceRoleKey,
@@ -63,7 +100,7 @@ module.exports = async function handler(req, res) {
       }
 
       const response = await fetch(
-        `${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(rawId)}`,
+        `${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(rawId)}&status=eq.pending`,
         {
           method: "PATCH",
           headers: {
@@ -84,7 +121,7 @@ module.exports = async function handler(req, res) {
       const updated = await response.json();
       const record = Array.isArray(updated) ? updated[0] : updated;
       if (!record) {
-        return res.status(404).json({ error: "Order not found" });
+        return res.status(404).json({ error: "Order not found or not pending" });
       }
       return res.status(200).json({ ok: true, order: record });
     }

@@ -3,7 +3,33 @@ const { PAYMENT_METHOD, PRODUCTS, SHIPPING_RATES } = require("./_catalog");
 
 const MAX_ITEMS = 20;
 const MAX_QTY_PER_ITEM = 20;
+const MAX_TOTAL_QTY = 20;
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_ORDERS = 5;
 const EGYPT_PHONE_REGEX = /^01[0125]\d{8}$/;
+
+const orderRateLimitStore = new Map();
+
+function getClientIp(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim();
+  }
+  return (req.socket && req.socket.remoteAddress) || "unknown";
+}
+
+function checkOrderRateLimit(ip) {
+  const now = Date.now();
+  const windowStart = now - RATE_LIMIT_WINDOW_MS;
+  const recent = (orderRateLimitStore.get(ip) || []).filter((ts) => ts > windowStart);
+  if (recent.length >= RATE_LIMIT_MAX_ORDERS) {
+    orderRateLimitStore.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  orderRateLimitStore.set(ip, recent);
+  return true;
+}
 
 function sanitizeText(value, maxLen) {
   if (typeof value !== "string") return "";
@@ -51,6 +77,16 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "Invalid order payload" });
   }
 
+  // Silent honeypot check for automated bots
+  if (body.website !== undefined && body.website !== null && String(body.website).trim() !== "") {
+    return res.status(200).json({ ok: true });
+  }
+
+  const clientIp = getClientIp(req);
+  if (!checkOrderRateLimit(clientIp)) {
+    return res.status(429).json({ error: "Too many requests. Please try again later." });
+  }
+
   const customerName = sanitizeText(body.customerName, 80);
   const rawPhone = typeof body.customerPhone === "string" ? body.customerPhone : "";
   const customerPhone = rawPhone.replace(/\s+/g, "");
@@ -84,7 +120,9 @@ module.exports = async function handler(req, res) {
   }
 
   // Recompute items and totals strictly from canonical server-side catalog
-  const validatedItems = [];
+  // Deduplicate by (id, color) and cap total order quantity at MAX_TOTAL_QTY
+  const dedupedMap = new Map();
+  let totalQty = 0;
   let subtotal = 0;
 
   for (const item of rawItems) {
@@ -105,21 +143,34 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Invalid item quantity" });
     }
 
+    totalQty += qty;
+    if (totalQty > MAX_TOTAL_QTY) {
+      return res.status(400).json({ error: "Order total quantity exceeds maximum limit" });
+    }
+
     const requestedColor = sanitizeText(item.color, 40);
     const color =
       requestedColor && catalogProduct.colors.includes(requestedColor)
         ? requestedColor
         : catalogProduct.colors[0] || "";
 
+    const itemKey = `${catalogProduct.id}__${color}`;
+    if (dedupedMap.has(itemKey)) {
+      dedupedMap.get(itemKey).qty += qty;
+    } else {
+      dedupedMap.set(itemKey, {
+        id: catalogProduct.id,
+        name: catalogProduct.name,
+        color,
+        price: catalogProduct.price,
+        qty
+      });
+    }
+
     subtotal += catalogProduct.price * qty;
-    validatedItems.push({
-      id: catalogProduct.id,
-      name: catalogProduct.name,
-      color,
-      price: catalogProduct.price,
-      qty
-    });
   }
+
+  const validatedItems = Array.from(dedupedMap.values());
 
   const shippingCost = SHIPPING_RATES[governorate];
   const totalAmount = subtotal + shippingCost;

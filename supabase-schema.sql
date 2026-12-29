@@ -22,15 +22,22 @@ drop policy if exists "Public can read reviews" on public.reviews;
 create policy "Public can read reviews"
   on public.reviews
   for select
+  to anon, authenticated
   using (true);
 
 drop policy if exists "Public can insert reviews" on public.reviews;
 create policy "Public can insert reviews"
   on public.reviews
   for insert
+  to anon, authenticated
   with check (
-    char_length(trim(product_id)) >= 1
-    and char_length(product_id) <= 80
+    product_id = any (array[
+      'madar-headphones',
+      'madar-lamp',
+      'madar-watch',
+      'madar-speaker',
+      'madar-bottle'
+    ])
     and rating >= 1 and rating <= 5
     and char_length(trim(author_name)) >= 2
     and char_length(author_name) <= 80
@@ -78,20 +85,3 @@ drop policy if exists "Public can delete orders" on public.orders;
 
 create index if not exists orders_status_created_idx
   on public.orders (status, created_at desc);
-
--- --------------------------------------------------------------------------
--- 3) المشتركين (public.subscribers)
--- محمية بالكامل: لا يوجد صلاحيات قراءة/تعديل/حذف/إضافة للزوار حالياً.
--- --------------------------------------------------------------------------
-create table if not exists public.subscribers (
-  id uuid default gen_random_uuid() primary key,
-  email text not null unique check (char_length(trim(email)) >= 5 and char_length(email) <= 120),
-  created_at timestamp with time zone default now() not null
-);
-
-alter table public.subscribers enable row level security;
-
-drop policy if exists "Public can read subscribers" on public.subscribers;
-drop policy if exists "Public can insert subscribers" on public.subscribers;
-drop policy if exists "Public can update subscribers" on public.subscribers;
-drop policy if exists "Public can delete subscribers" on public.subscribers;

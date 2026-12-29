@@ -905,7 +905,7 @@
     }
 
     const lines = getInquiryItems().map(
-      (i) => `• ${escapeHtml(i.name)}${i.color ? ` (${escapeHtml(i.color)})` : ""} — الكمية: ${i.qty}`
+      (i) => `• ${escapeHtml(i.name)}${i.color ? ` (${escapeHtml(i.color)})` : ""} — الكمية: ${Number(i.qty) || 1}`
     );
     const total = getInquiryItems().reduce((s, i) => s + i.price * i.qty, 0);
     content.innerHTML = `${lines.join("<br>")}<div style="margin-top:6px; font-weight:700;">الإجمالي التقديري: ${formatPrice(total)}</div>`;
@@ -942,7 +942,7 @@
     const itemsHtml = getCheckoutItems()
       .map((item) => {
         const colorPart = item.color ? ` (${escapeHtml(item.color)})` : "";
-        return `• ${escapeHtml(item.name)}${colorPart} × ${item.qty} = <strong>${formatPrice(item.price * item.qty)}</strong>`;
+        return `• ${escapeHtml(item.name)}${colorPart} × ${Number(item.qty) || 1} = <strong>${formatPrice(item.price * (Number(item.qty) || 1))}</strong>`;
       })
       .join("<br>");
 
